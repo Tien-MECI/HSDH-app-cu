@@ -15,6 +15,7 @@ import fs from 'fs/promises';
 import { existsSync } from 'fs';
 import { userGroups, notificationRules } from './config/userGroups.js';
 import { v4 as uuidv4 } from 'uuid';
+import { loadGoogleCredentials } from './helpers/googleCredentials.js';
 
 const renderFileAsync = promisify(ejs.renderFile);
 const app = express();
@@ -99,7 +100,6 @@ const SPREADSHEET_BOM_ID = process.env.SPREADSHEET_BOM_ID;
 const SPREADSHEET_KHVT_ID = process.env.SPREADSHEET_KHVT_ID;
 const GAS_WEBAPP_URL = process.env.GAS_WEBAPP_URL;
 const GAS_WEBAPP_URL_BBNT = process.env.GAS_WEBAPP_URL_BBNT;
-const GOOGLE_CREDENTIALS_B64 = process.env.GOOGLE_CREDENTIALS_B64;
 const GAS_WEBAPP_URL_BBSV = process.env.GAS_WEBAPP_URL_BBSV;
 const GAS_WEBAPP_URL_DNC = process.env.GAS_WEBAPP_URL_DNC;
 const GAS_WEBAPP_URL_PYCVT = process.env.GAS_WEBAPP_URL_PYCVT;
@@ -108,9 +108,9 @@ const GAS_WEBAPP_URL_PYCVT = process.env.GAS_WEBAPP_URL_PYCVT;
 const publicVapidKey = process.env.PUBLIC_VAPID_KEY;
 const privateVapidKey = process.env.PRIVATE_VAPID_KEY;
 
-if (!SPREADSHEET_ID || !SPREADSHEET_HC_ID || !SPREADSHEET_QC_TT_ID || !GAS_WEBAPP_URL || !GAS_WEBAPP_URL_BBNT || !GOOGLE_CREDENTIALS_B64 || !GAS_WEBAPP_URL_BBSV || !GAS_WEBAPP_URL_DNC) {
+if (!SPREADSHEET_ID || !SPREADSHEET_HC_ID || !SPREADSHEET_QC_TT_ID || !GAS_WEBAPP_URL || !GAS_WEBAPP_URL_BBNT || !GAS_WEBAPP_URL_BBSV || !GAS_WEBAPP_URL_DNC) {
     console.error(
-        "❌ Thiếu biến môi trường: SPREADSHEET_ID / SPREADSHEET_HC_ID / GAS_WEBAPP_URL / GAS_WEBAPP_URL_BBNT / GOOGLE_CREDENTIALS_B64 / GAS_WEBAPP_URL_BBSV / GAS_WEBAPP_URL_DNC"
+        "❌ Thiếu biến môi trường: SPREADSHEET_ID / SPREADSHEET_HC_ID / GAS_WEBAPP_URL / GAS_WEBAPP_URL_BBNT / GAS_WEBAPP_URL_BBSV / GAS_WEBAPP_URL_DNC"
     );
     process.exit(1);
 }
@@ -122,12 +122,18 @@ if (!SPREADSHEET_ID || !SPREADSHEET_HC_ID || !SPREADSHEET_QC_TT_ID || !GAS_WEBAP
 
 // Cần đặt email hợp lệ để liên hệ khi có sự cố[citation:1][citation:3]
 //webPush.setVapidDetails('mailto:tech@meci.vn', publicVapidKey, privateVapidKey);
+if (publicVapidKey && privateVapidKey) {
+    webPush.setVapidDetails('mailto:tech@meci.vn', publicVapidKey, privateVapidKey);
+}
 
-// --- Giải mã Service Account JSON ---
-const credentials = JSON.parse(
-    Buffer.from(GOOGLE_CREDENTIALS_B64, "base64").toString("utf-8")
-);
-credentials.private_key = credentials.private_key.replace(/\\n/g, "\n").trim();
+// --- Service Account: chỉ đọc từ biến môi trường (GOOGLE_CLIENT_EMAIL + GOOGLE_PRIVATE_KEY) ---
+let credentials;
+try {
+    credentials = loadGoogleCredentials();
+} catch (err) {
+    console.error(err.message);
+    process.exit(1);
+}
 
 // --- Google Auth ---
 const scopes = [
@@ -3210,7 +3216,14 @@ app.get("/baocaolotrinh", async (req, res) => {
 app.use(express.static(path.join(__dirname, 'public')));
 // --- Debug ---
 app.get("/debug", (_req, res) => {
-    res.json({ spreadsheetId: SPREADSHEET_ID, clientEmail: credentials.client_email, gasWebappUrl: GAS_WEBAPP_URL });
+    // Không trả về client_email / URL nội bộ ra endpoint công khai
+    res.json({ ok: true, hasGoogleAuth: Boolean(credentials?.client_email) });
+});
+
+// --- Web Push: chỉ trả về PUBLIC key (an toàn để công khai) ---
+app.get("/get-vapid-key", (_req, res) => {
+    if (!publicVapidKey) return res.status(503).json({ error: "PUBLIC_VAPID_KEY chưa được cấu hình" });
+    res.json({ publicKey: publicVapidKey });
 });
 
 
@@ -10989,7 +11002,7 @@ const authenticateWebhook = (req, res, next) => {
     
     // Nếu có token nhưng không khớp
     if (authToken !== expectedToken) {
-        console.warn(`❌ Token không hợp lệ. Nhận được: ${authToken ? authToken.substring(0, 10) + '...' : 'null'}`);
+        console.warn(`❌ Token không hợp lệ (${authToken ? 'sai giá trị' : 'thiếu token'})`);
         return res.status(401).json({
             success: false,
             message: 'Unauthorized: Invalid or missing authentication token',

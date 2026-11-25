@@ -1,7 +1,39 @@
-credentials.json
-token.json
+# --- Dependencies ---
+node_modules/
+
+# --- Environment / secrets ---
 .env
+.env.*
+!.env.example
+
+# --- Google credentials / keys ---
+credentials.json
+credentials*.txt
+encoded*.txt
+token.json
+service-account*.json
+*service-account*.json
+*-sa.json
+*-sa-key.json
+friendly-slate-*.json
+*gserviceaccount*.json
+client_secret*.json
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+
+# Chặn mọi file JSON khác (ngoại trừ file cấu hình dự án)
 *.json
-echo "credentials.json" >> .gitignore
-echo "friendly-slate-469401-t8-af6f25b16a8d.json" >> .gitignore
-echo "*.json" >> .gitignore  # Nếu bạn muốn bỏ tất cả file JSON
+!package.json
+!package-lock.json
+
+# --- Runtime data ---
+subscriptions.json
+
+# --- Tools / build artifacts ---
+*.jar
+clean-repo/
+*.bak
+*.log

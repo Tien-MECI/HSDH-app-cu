@@ -1,23 +1,11 @@
 // auth-sa.js
-const { google } = require('googleapis');
+// Xác thực Service Account — credentials CHỈ lấy từ biến môi trường.
+import { google } from 'googleapis';
+import { loadGoogleCredentials } from './helpers/googleCredentials.js';
 
-module.exports = async function authorize() {
-    const b64 = process.env.GOOGLE_CREDENTIALS_B64;
-    if (!b64) throw new Error('Missing GOOGLE_CREDENTIALS_B64');
-
-    const json = Buffer.from(b64, 'base64').toString('utf8');
-    const creds = JSON.parse(json);
-
-    // Fix xuống dòng private key nếu cần
-    const privateKey = (creds.private_key || '').replace(/\\n/g, '\n');
-
-    const auth = new google.auth.JWT(
-        creds.client_email,
-        null,
-        privateKey,
-        ['https://www.googleapis.com/auth/spreadsheets'] // thêm scopes khác nếu cần
-    );
-
+export default async function authorize(scopes = ['https://www.googleapis.com/auth/spreadsheets']) {
+    const creds = loadGoogleCredentials();
+    const auth = new google.auth.JWT(creds.client_email, null, creds.private_key, scopes);
     await auth.authorize();
     return auth;
-};
+}
