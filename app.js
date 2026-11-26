@@ -11061,7 +11061,7 @@ app.post('/webhook/import-khoan-lap-dat', express.json(), async (req, res) => {
         const expectedToken = process.env.WEBHOOK_AUTH_TOKEN;
         
         if (expectedToken && authToken !== expectedToken) {
-            console.log('❌ Token mismatch. Expected:', expectedToken, 'Got:', authToken);
+            console.log('❌ Token mismatch:', authToken ? 'sai giá trị' : 'thiếu token');
             return res.status(401).json({
                 success: false,
                 message: 'Unauthorized: Invalid token'
