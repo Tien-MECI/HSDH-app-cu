@@ -5281,7 +5281,8 @@ app.get("/baoluongkhoan", async (req, res) => {
             chuTaiKhoan: row[10] ? row[10].toString().trim() : ''
         };
     })
-    .filter(item => item.tongThanhTien > 0 || item.thanhTienGiaoVan > 0 || item.thanhTienLapDat > 0); // Lọc những dòng có giá trị
+    .filter(item => item.tongThanhTien > 0 || item.thanhTienGiaoVan > 0 || item.thanhTienLapDat > 0)
+    .map((item, i) => ({ ...item, stt: i + 1 })); // Đánh lại STT liên tục sau khi lọc
     console.log(`Đã lọc được ${table5Data.length} nhân viên cho Bảng 5`);
     ///XỬ LÝ BẢNG KHOÁN LẮP ĐẶT
 
@@ -5309,7 +5310,8 @@ app.get("/baoluongkhoan", async (req, res) => {
             ghiChu: ''
         };
     })
-    .filter(item => item.thanhTienLapDat > 0); // Lọc những dòng có giá trị
+    .filter(item => item.thanhTienLapDat > 0)
+    .map((item, i) => ({ ...item, stt: i + 1 })); // Đánh lại STT liên tục sau khi lọc
     
     // XỬ LÝ BẢNG 7: Danh sách đơn hàng - chi phí giao vận Quang Minh
     // Sử dụng filteredSheet1Data để đảm bảo NgayTH (row[1]) đã thỏa mãn Tháng/Năm người dùng chọn
@@ -6505,7 +6507,8 @@ function fitSheetForPrint(ws, opts = {}) {
     const mergedChild = new Set();
     Object.values(ws._merges || {}).forEach(m => {
         const { top, left, bottom, right } = m.model || m;
-        mergeSpan.set(`${top}:${left}`, right - left + 1);
+        // Vùng gộp chỉ 1 cột (vd 'E5:E5') vẫn tính như ô thường khi đo độ rộng cột
+        if (right > left) mergeSpan.set(`${top}:${left}`, right - left + 1);
         for (let r = top; r <= bottom; r++) {
             for (let c = left; c <= right; c++) {
                 if (r !== top || c !== left) mergedChild.add(`${r}:${c}`);
@@ -6545,6 +6548,22 @@ function fitSheetForPrint(ws, opts = {}) {
             floors[c - 1] = Math.max(floors[c - 1], Math.min(maxWidth, Math.ceil(floor)));
         }
     }
+    // Ô gộp nhiều cột từ dòng header trở xuống (chữ ký, dòng tổng...): tổng độ rộng các cột
+    // trong vùng gộp phải đủ cho dòng chữ dài nhất -> bù phần thiếu vào cột rộng nhất của vùng.
+    mergeSpan.forEach((span, key) => {
+        const [r, c] = key.split(':').map(Number);
+        if (r < headerRow) return;
+        const cell = ws.getRow(r).getCell(c);
+        const s = displayText(cell);
+        if (!s) return;
+        const need = Math.min(maxWidth * 2, Math.max(...s.split('\n').map(p => textLen(cell, p))) + 2);
+        const idx = Array.from({ length: span }, (_, k) => c - 1 + k).filter(i => i < colCount);
+        // So với mức tối thiểu (floors) vì khi co theo khổ giấy, cột có thể bị co về floor
+        const have = idx.reduce((sum, i) => sum + floors[i], 0);
+        if (have >= need) return;
+        const widest = idx.reduce((best, i) => (widths[i] > widths[best] ? i : best), idx[0]);
+        floors[widest] += need - have;
+    });
     for (let i = 0; i < colCount; i++) widths[i] = Math.max(widths[i], floors[i]);
 
     // Giới hạn tổng chiều rộng theo khổ A4 (đơn vị ký tự ~ Calibri 11), lề 0.5".
@@ -6557,6 +6576,13 @@ function fitSheetForPrint(ws, opts = {}) {
         const ratio = slack > 0 ? Math.max(0, (pageLimit - floorTotal) / slack) : 0;
         for (let i = 0; i < colCount; i++) {
             widths[i] = Math.floor(floors[i] + (widths[i] - floors[i]) * ratio);
+        }
+    } else if (total < pageLimit * 0.9) {
+        // Bảng hẹp: giãn các cột (trừ cột đầu - STT) để bảng gần kín bề ngang trang, tối đa x1.8
+        const growable = widths.slice(1).reduce((s, w) => s + w, 0);
+        if (growable > 0) {
+            const k = Math.min(1.8, 1 + (pageLimit * 0.95 - total) / growable);
+            for (let i = 1; i < colCount; i++) widths[i] = Math.floor(widths[i] * k);
         }
     }
     widths.forEach((w, i) => { ws.getColumn(i + 1).width = w; });
