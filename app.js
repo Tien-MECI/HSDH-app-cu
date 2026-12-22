@@ -6639,6 +6639,127 @@ app.get("/lapdat-:manv", async (req, res) => {
 });
 
 // Route xuất Excel báo cáo lắp đặt (đã sửa với điều kiện xác nhận thanh toán)
+// Tự cân chỉnh cột/hàng (không khuất chữ) + thiết lập bản in A4 cho 1 worksheet ExcelJS.
+// opts: { headerRow, orientation: 'portrait'|'landscape', maxWidth, minWidth }
+function fitLapDatSheetForPrint(ws, opts = {}) {
+    const {
+        headerRow = 1,
+        orientation = 'portrait',
+        maxWidth = 40,
+        minWidth = 6,
+    } = opts;
+
+    const colCount = ws.columnCount;
+    const lastRow = ws.rowCount;
+
+    // Chuỗi hiển thị của ô (ước lượng theo numFmt phổ biến)
+    const displayText = (cell) => {
+        let v = cell.value;
+        if (v === null || v === undefined) return '';
+        if (typeof v === 'object') {
+            if (v.richText) v = v.richText.map(t => t.text).join('');
+            else if (v.text !== undefined) v = v.text;
+            else if (v.result !== undefined) v = v.result;
+            else if (v instanceof Date) v = v.toLocaleDateString('vi-VN');
+            else v = String(v);
+        }
+        if (typeof v === 'number') {
+            return cell.numFmt && cell.numFmt.includes('#,##0')
+                ? Math.round(v).toLocaleString('en-US')
+                : String(v);
+        }
+        return String(v).normalize('NFC');
+    };
+    const isBold = (cell) => !!(cell.font && cell.font.bold);
+    const textLen = (cell, s) => Math.ceil(s.length * (isBold(cell) ? 1.1 : 1));
+
+    // Ô thuộc vùng merge (trừ ô gốc) và kích thước vùng merge của ô gốc
+    const mergeSpan = new Map(); // 'r:c' -> số cột của vùng merge (ô gốc)
+    const mergedChild = new Set();
+    Object.values(ws._merges || {}).forEach(m => {
+        const { top, left, bottom, right } = m.model || m;
+        mergeSpan.set(`${top}:${left}`, right - left + 1);
+        for (let r = top; r <= bottom; r++) {
+            for (let c = left; c <= right; c++) {
+                if (r !== top || c !== left) mergedChild.add(`${r}:${c}`);
+            }
+        }
+    });
+
+    // 1) Độ rộng cột: tính từ dòng header trở xuống, bỏ qua ô merge
+    const widths = new Array(colCount).fill(minWidth);
+    for (let r = headerRow; r <= lastRow; r++) {
+        const row = ws.getRow(r);
+        for (let c = 1; c <= colCount; c++) {
+            const key = `${r}:${c}`;
+            if (mergedChild.has(key) || mergeSpan.has(key)) continue;
+            const cell = row.getCell(c);
+            const s = displayText(cell);
+            if (!s) continue;
+            let need;
+            if (r === headerRow) {
+                // Header được wrap: chỉ cần đủ cho từ dài nhất, và tối đa ~ 2 dòng
+                const longestWord = Math.max(...s.split(/\s+/).map(w => w.length));
+                need = Math.max(longestWord, Math.ceil(s.length / 2)) * 1.1;
+            } else {
+                need = textLen(cell, s);
+            }
+            widths[c - 1] = Math.max(widths[c - 1], Math.min(maxWidth, Math.ceil(need) + 2));
+        }
+    }
+
+    // Giới hạn tổng chiều rộng theo khổ A4 (đơn vị ký tự ~ Calibri 11), lề 0.5"
+    const pageLimit = orientation === 'landscape' ? 150 : 102;
+    const total = widths.reduce((s, w) => s + w, 0);
+    if (total > pageLimit) {
+        const scale = pageLimit / total;
+        for (let i = 0; i < widths.length; i++) widths[i] = Math.max(minWidth, Math.floor(widths[i] * scale));
+    }
+    widths.forEach((w, i) => { ws.getColumn(i + 1).width = w; });
+
+    // 2) Bật wrapText cho toàn bộ ô có dữ liệu và ước lượng chiều cao hàng
+    for (let r = 1; r <= lastRow; r++) {
+        const row = ws.getRow(r);
+        let maxLines = 1;
+        let maxFont = 11;
+        for (let c = 1; c <= colCount; c++) {
+            const key = `${r}:${c}`;
+            if (mergedChild.has(key)) continue;
+            const cell = row.getCell(c);
+            const s = displayText(cell);
+            if (!s) continue;
+            const span = mergeSpan.get(key) || 1;
+            let avail = 0;
+            for (let k = 0; k < span; k++) avail += widths[c - 1 + k] || minWidth;
+            const fontSize = (cell.font && cell.font.size) || 11;
+            const scaleFont = fontSize / 11;
+            const lines = s.split('\n').reduce((sum, part) => {
+                const len = textLen(cell, part) * scaleFont;
+                return sum + Math.max(1, Math.ceil(len / Math.max(1, avail - 1)));
+            }, 0);
+            maxLines = Math.max(maxLines, lines);
+            maxFont = Math.max(maxFont, fontSize);
+            cell.alignment = Object.assign({ vertical: 'middle' }, cell.alignment || {}, { wrapText: true });
+        }
+        row.height = Math.max(18, Math.ceil(maxLines * maxFont * 1.35 + 4));
+    }
+
+    // 3) Thiết lập in: A4, vừa 1 trang ngang, lặp lại dòng header mỗi trang
+    const lastColLetter = ws.getColumn(colCount).letter;
+    ws.pageSetup = {
+        paperSize: 9, // A4
+        orientation,
+        fitToPage: true,
+        fitToWidth: 1,
+        fitToHeight: 0,
+        horizontalCentered: true,
+        margins: { left: 0.5, right: 0.5, top: 0.6, bottom: 0.6, header: 0.3, footer: 0.3 },
+        printArea: `A1:${lastColLetter}${lastRow}`,
+        printTitlesRow: `${headerRow}:${headerRow}`,
+    };
+    ws.headerFooter = { oddFooter: '&CTrang &P / &N' };
+}
+
 app.get("/export/lapdat", async (req, res) => {
     try {
         const { manv, thang, nam } = req.query;
@@ -6732,13 +6853,15 @@ app.get("/export/lapdat", async (req, res) => {
         };
         title1.alignment = { horizontal: 'center', vertical: 'middle' };
 
-        // Thông tin báo cáo
-        sheet1.getCell('A2').value = 'Nhân viên:';
-        sheet1.getCell('B2').value = hoTen;
-        sheet1.getCell('A3').value = 'Mã NV:';
-        sheet1.getCell('B3').value = manv;
-        sheet1.getCell('A4').value = 'Tháng/Năm:';
-        sheet1.getCell('B4').value = `${thang}/${nam}`;
+        // Thông tin báo cáo (nhãn gộp A:B, giá trị gộp C:D để không bị khuất chữ)
+        [['Nhân viên:', hoTen], ['Mã NV:', manv], ['Tháng/Năm:', `${thang}/${nam}`]].forEach(([label, value], i) => {
+            const r = i + 2;
+            sheet1.mergeCells(`A${r}:B${r}`);
+            sheet1.mergeCells(`C${r}:D${r}`);
+            sheet1.getCell(`A${r}`).value = label;
+            sheet1.getCell(`A${r}`).font = { bold: true };
+            sheet1.getCell(`C${r}`).value = value || '';
+        });
 
         // Header sheet 1
         const header1 = ['STT', 'Mã đơn hàng', 'Giá trị khoán', 'Tổng hệ số điểm khoán đơn hàng'];
@@ -6830,18 +6953,18 @@ app.get("/export/lapdat", async (req, res) => {
         });
 
         // Tổng sheet 1
-        const totalRow1 = sheet1.getRow(rowIndex);
-        totalRow1.getCell(1).value = 'Tổng số đơn hàng:';
-        totalRow1.getCell(2).value = donHangMap.size;
-        totalRow1.getCell(1).font = { bold: true };
-        totalRow1.getCell(2).font = { bold: true };
+        sheet1.mergeCells(`A${rowIndex}:C${rowIndex}`);
+        const totalLabel1 = sheet1.getCell(`A${rowIndex}`);
+        totalLabel1.value = 'Tổng số đơn hàng:';
+        totalLabel1.font = { bold: true };
+        totalLabel1.alignment = { horizontal: 'right', vertical: 'middle' };
+        const totalValue1 = sheet1.getCell(`D${rowIndex}`);
+        totalValue1.value = donHangMap.size;
+        totalValue1.font = { bold: true };
+        totalValue1.alignment = { horizontal: 'right', vertical: 'middle' };
 
-        // Auto fit columns
-        sheet1.columns.forEach((column, index) => {
-            if (index === 0) column.width = 8; // STT
-            else if (index === 1) column.width = 20; // Mã đơn hàng
-            else column.width = 25;
-        });
+        // Tự cân chỉnh cột/hàng + bản in A4 dọc
+        fitLapDatSheetForPrint(sheet1, { headerRow: 6, orientation: 'portrait' });
 
         // Sheet 2: Phân bổ khoán
         const sheet2 = workbook.addWorksheet('Phan_bo_khoan');
@@ -6858,13 +6981,15 @@ app.get("/export/lapdat", async (req, res) => {
         };
         title2.alignment = { horizontal: 'center', vertical: 'middle' };
 
-        // Thông tin báo cáo sheet 2
-        sheet2.getCell('A2').value = 'Nhân viên:';
-        sheet2.getCell('B2').value = hoTen;
-        sheet2.getCell('A3').value = 'Mã NV:';
-        sheet2.getCell('B3').value = manv;
-        sheet2.getCell('A4').value = 'Tháng/Năm:';
-        sheet2.getCell('B4').value = `${thang}/${nam}`;
+        // Thông tin báo cáo sheet 2 (nhãn gộp A:B, giá trị gộp C:E)
+        [['Nhân viên:', hoTen], ['Mã NV:', manv], ['Tháng/Năm:', `${thang}/${nam}`]].forEach(([label, value], i) => {
+            const r = i + 2;
+            sheet2.mergeCells(`A${r}:B${r}`);
+            sheet2.mergeCells(`C${r}:E${r}`);
+            sheet2.getCell(`A${r}`).value = label;
+            sheet2.getCell(`A${r}`).font = { bold: true };
+            sheet2.getCell(`C${r}`).value = value || '';
+        });
 
         // Header sheet 2
         const header2 = ['STT', 'Mã đơn hàng', 'Mã lần thực hiện', 'Họ tên nhân sự', 'Vai trò', 'Hệ số điểm', 'Đơn giá trung bình', 'Thành tiền trên lần thực hiện'];
@@ -6967,17 +7092,8 @@ app.get("/export/lapdat", async (req, res) => {
             }
         });
 
-        // Auto fit columns sheet 2
-        sheet2.columns.forEach((column, index) => {
-            if (index === 0) column.width = 8; // STT
-            else if (index === 1) column.width = 15; // Mã đơn hàng
-            else if (index === 2) column.width = 20; // Mã lần thực hiện
-            else if (index === 3) column.width = 25; // Họ tên
-            else if (index === 4) column.width = 15; // Vai trò
-            else if (index === 5) column.width = 15; // Hệ số điểm
-            else if (index === 6) column.width = 18; // Đơn giá trung bình
-            else if (index === 7) column.width = 18; // Thành tiền
-        });
+        // Tự cân chỉnh cột/hàng + bản in A4 ngang
+        fitLapDatSheetForPrint(sheet2, { headerRow: 6, orientation: 'landscape' });
 
         // Thiết lập response header
         const fileName = `BC_khoan_LD_${hoTen || manv || 'unknown'}_${thang || ''}_${nam || ''}.xlsx`;
