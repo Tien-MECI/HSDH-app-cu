@@ -18,6 +18,7 @@ import { v4 as uuidv4 } from 'uuid';
 import { loadGoogleCredentials } from './helpers/googleCredentials.js';
 import { fitSheetForPrint } from './helpers/excelPrint.js';
 import { createTtlCache } from './helpers/ttlCache.js';
+import { findRow, findRowWithDetails } from './helpers/sheetRows.js';
 import { registerBaoCaoKinhDoanh } from './baocaokinhdoanh.js';
 import { registerBaoCaoKPI } from './baocaokpi.js';
 
@@ -318,15 +319,8 @@ app.get("/gghnk", async (req, res) => {
         console.log(`✔️ Mã đơn hàng: ${maDonHang} (dòng ${lastRowWithData})`);
 
         // --- Lấy đơn hàng ---
-        const donHangRes = await sheets.spreadsheets.values.get({
-            spreadsheetId: SPREADSHEET_ID,
-            range: "Don_hang!A1000:BJ",
-        });
-        const rows = donHangRes.data.values || [];
-        const data = rows.slice(1);
-        const donHang =
-            data.find((r) => r[5] === maDonHang) ||
-            data.find((r) => r[6] === maDonHang);
+        // Chỉ đọc đúng dòng của đơn (helpers/sheetRows.js) – kết quả như đọc cả "Don_hang!A1000:BJ" rồi tìm cột F, không có mới tìm cột G
+        const donHang = await findRow(sheets, SPREADSHEET_ID, { range: "Don_hang!A1000:BJ", keys: ["F", "G"], value: maDonHang });
         if (!donHang)
             return res.send("❌ Không tìm thấy đơn hàng với mã: " + maDonHang);
 
@@ -579,14 +573,8 @@ app.get("/bbsv/madonhang-:madonhang/solan-:solan", async (req, res) => {
         console.log(`✔️ Mã biên bản sự việc: ${maBBSV} (dòng ${rowIndex})`);
 
         // --- Lấy dữ liệu từ sheet Don_hang ---
-        const donHangRes = await sheets.spreadsheets.values.get({
-            spreadsheetId: SPREADSHEET_ID,
-            range: "Don_hang!A1000:Z",
-        });
-        
-        const donHangRows = donHangRes.data.values || [];
-        const donHangData = donHangRows.slice(1);
-        const donHangRecord = donHangData.find((r) => r[5] === maBBSV || r[6] === maBBSV);
+        // Chỉ đọc đúng dòng của đơn – kết quả như đọc cả "Don_hang!A1000:Z" rồi tìm dòng đầu tiên có cột F hoặc G khớp
+        const donHangRecord = await findRow(sheets, SPREADSHEET_ID, { range: "Don_hang!A1000:Z", keys: ["F", "G"], value: maBBSV, mode: "any" });
 
         // Xử lý ngày lập biên bản
         let ngayLapBB = bbsvRecord[9] || ''; // Cột J (index 9)
@@ -726,13 +714,8 @@ app.get("/dnc", async (req, res) => {
             return res.send("❌ Không tìm thấy đề nghị chung với mã: " + maDonHang);
 
         // --- Lấy dữ liệu từ sheet Don_hang ---
-        const donHangRes = await sheets.spreadsheets.values.get({
-            spreadsheetId: SPREADSHEET_ID,
-            range: "Don_hang!A1000:Z",
-        });
-        const donHangRows = donHangRes.data.values || [];
-        const donHangData = donHangRows.slice(1);
-        const donHangRecord = donHangData.find((r) => r[6] === maDonHang);
+        // Chỉ đọc đúng dòng của đơn – kết quả như đọc cả "Don_hang!A1000:Z" rồi tìm cột G
+        const donHangRecord = await findRow(sheets, SPREADSHEET_ID, { range: "Don_hang!A1000:Z", keys: ["G"], value: maDonHang });
 
         if (!donHangRecord)
             return res.send("❌ Không tìm thấy đơn hàng với mã: " + maDonHang);
@@ -3411,24 +3394,16 @@ app.get("/lenhpvc/:maDonHang-:soLan", async (req, res) => {
         console.log(`✔️ Mã đơn hàng: ${maDonHang}, số lần: ${soLan}`);
 
         // --- Lấy đơn hàng ---
-        const donHangRes = await sheets.spreadsheets.values.get({
-            spreadsheetId: SPREADSHEET_ID,
-            range: "Don_hang!A1000:BJ",
-        });
-        const rows = donHangRes.data.values || [];
-        const data = rows.slice(1);
-        const donHang =
-            data.find((r) => r[5] === maDonHang) ||
-            data.find((r) => r[6] === maDonHang);
+        // Đọc dòng đơn + các dòng chi tiết của đơn, gộp trong 2 lần gọi API (helpers/sheetRows.js). Kết quả như đọc cả
+        // "Don_hang!A1000:BJ" (tìm cột F, không có mới tìm cột G) và cả "Don_hang_PVC_ct!A3000:AC" (lọc cột B)
+        const { row: donHang, rows: ctRows } = await findRowWithDetails(sheets, SPREADSHEET_ID,
+            { range: "Don_hang!A1000:BJ", keys: ["F", "G"], value: maDonHang },
+            { range: "Don_hang_PVC_ct!A3000:AC", key: "B", value: maDonHang });
         if (!donHang)
             return res.send("❌ Không tìm thấy đơn hàng với mã: " + maDonHang);
 
         // --- Lấy chi tiết sản phẩm PVC ---
-        const ctRes = await sheets.spreadsheets.values.get({
-            spreadsheetId: SPREADSHEET_ID,
-            range: "Don_hang_PVC_ct!A3000:AC",
-        });
-        const ctRows = (ctRes.data.values || []).slice(1);
+        // (chi tiết đã đọc cùng đơn hàng ở trên)
 
         // Lọc và map dữ liệu theo cấu trúc của lệnh sản xuất
         const products = ctRows
@@ -3574,24 +3549,16 @@ app.get("/lenhnk/:maDonHang-:soLan", async (req, res) => {
         console.log(`✔️ Mã đơn hàng: ${maDonHang}, số lần: ${soLan}`);
 
         // --- Lấy đơn hàng ---
-        const donHangRes = await sheets.spreadsheets.values.get({
-            spreadsheetId: SPREADSHEET_ID,
-            range: "Don_hang!A1000:BJ",
-        });
-        const rows = donHangRes.data.values || [];
-        const data = rows.slice(1);
-        const donHang =
-            data.find((r) => r[5] === maDonHang) ||
-            data.find((r) => r[6] === maDonHang);
+        // Đọc dòng đơn + các dòng chi tiết của đơn, gộp trong 2 lần gọi API (helpers/sheetRows.js). Kết quả như đọc cả
+        // "Don_hang!A1000:BJ" (tìm cột F, không có mới tìm cột G) và cả "Don_hang_nk_ct!A1:U" (lọc cột B)
+        const { row: donHang, rows: ctRows } = await findRowWithDetails(sheets, SPREADSHEET_ID,
+            { range: "Don_hang!A1000:BJ", keys: ["F", "G"], value: maDonHang },
+            { range: "Don_hang_nk_ct!A1:U", key: "B", value: maDonHang });
         if (!donHang)
             return res.send("❌ Không tìm thấy đơn hàng với mã: " + maDonHang);
 
         // --- Lấy chi tiết sản phẩm Nhôm Kính ---
-        const ctRes = await sheets.spreadsheets.values.get({
-            spreadsheetId: SPREADSHEET_ID,
-            range: "Don_hang_nk_ct!A1:U",
-        });
-        const ctRows = (ctRes.data.values || []).slice(1);
+        // (chi tiết đã đọc cùng đơn hàng ở trên)
 
         const products = ctRows
             .filter((r) => r[1] === maDonHang)
@@ -3738,23 +3705,15 @@ app.get("/baogiapvc/:maDonHang-:soLan", async (req, res) => {
         console.log(`✔️ Mã đơn hàng: ${maDonHang}, số lần: ${soLan}`);
 
         // --- Lấy đơn hàng ---
-        const donHangRes = await sheets.spreadsheets.values.get({
-            spreadsheetId: SPREADSHEET_ID,
-            range: "Don_hang!A1000:BJ",
-        });
-        const rows = donHangRes.data.values || [];
-        const data = rows.slice(1);
-        const donHang =
-            data.find((r) => r[5] === maDonHang) ||
-            data.find((r) => r[6] === maDonHang);
+        // Đọc dòng đơn + các dòng chi tiết của đơn, gộp trong 2 lần gọi API (helpers/sheetRows.js). Kết quả như đọc cả
+        // "Don_hang!A1000:BJ" (tìm cột F, không có mới tìm cột G) và cả "Don_hang_PVC_ct!A3000:AC" (lọc cột B)
+        const { row: donHang, rows: ctRows } = await findRowWithDetails(sheets, SPREADSHEET_ID,
+            { range: "Don_hang!A1000:BJ", keys: ["F", "G"], value: maDonHang },
+            { range: "Don_hang_PVC_ct!A3000:AC", key: "B", value: maDonHang });
         if (!donHang) return res.send("❌ Không tìm thấy đơn hàng với mã: " + maDonHang);
 
         // --- Lấy chi tiết sản phẩm PVC ---
-        const ctRes = await sheets.spreadsheets.values.get({
-            spreadsheetId: SPREADSHEET_ID,
-            range: "Don_hang_PVC_ct!A3000:AC",
-        });
-        const ctRows = (ctRes.data.values || []).slice(1);
+        // (chi tiết đã đọc cùng đơn hàng ở trên)
 
         const parseSheetNumber = (value) => {
             if (typeof value === 'number') return Number.isFinite(value) ? value : null;
@@ -3986,24 +3945,16 @@ app.get("/baogiank/:maDonHang-:soLan", async (req, res) => {
         };
 
         // --- Lấy đơn hàng ---
-        const donHangRes = await sheets.spreadsheets.values.get({
-            spreadsheetId: SPREADSHEET_ID,
-            range: "Don_hang!A1000:BW",
-        });
-        const rows = donHangRes.data.values || [];
-        const data = rows.slice(1);
-        const donHang =
-            data.find((r) => r[5] === maDonHang) ||
-            data.find((r) => r[6] === maDonHang);
+        // Đọc dòng đơn + các dòng chi tiết của đơn, gộp trong 2 lần gọi API (helpers/sheetRows.js). Kết quả như đọc cả
+        // "Don_hang!A1000:BW" (tìm cột F, không có mới tìm cột G) và cả "Don_hang_nk_ct!A1:U" (lọc cột B)
+        const { row: donHang, rows: ctRows } = await findRowWithDetails(sheets, SPREADSHEET_ID,
+            { range: "Don_hang!A1000:BW", keys: ["F", "G"], value: maDonHang },
+            { range: "Don_hang_nk_ct!A1:U", key: "B", value: maDonHang });
         if (!donHang)
             return res.send("❌ Không tìm thấy đơn hàng với mã: " + maDonHang);
 
         // --- Lấy chi tiết sản phẩm Nhôm Kính ---
-        const ctRes = await sheets.spreadsheets.values.get({
-            spreadsheetId: SPREADSHEET_ID,
-            range: "Don_hang_nk_ct!A1:U",
-        });
-        const ctRows = (ctRes.data.values || []).slice(1);
+        // (chi tiết đã đọc cùng đơn hàng ở trên)
 
         const products = ctRows
             .filter((r) => r[1] === maDonHang)
@@ -4332,26 +4283,18 @@ app.get("/bbgn/:maDonHang-:soLan", async (req, res) => {
         console.log(`✔️ Mã đơn hàng: ${maDonHang}, số lần: ${soLan}`);
 
         // --- Lấy đơn hàng ---
-        const donHangRes = await sheets.spreadsheets.values.get({
-            spreadsheetId: SPREADSHEET_ID,
-            range: "Don_hang!A1000:BJ",
-        });
-        const rows = donHangRes.data.values || [];
-        const data = rows.slice(1);
-        const donHang =
-            data.find((r) => r[5] === maDonHang) ||
-            data.find((r) => r[6] === maDonHang);
+        // Đọc dòng đơn + các dòng chi tiết của đơn, gộp trong 2 lần gọi API (helpers/sheetRows.js). Kết quả như đọc cả
+        // "Don_hang!A1000:BJ" (tìm cột F, không có mới tìm cột G) và cả "Don_hang_PVC_ct!A3000:AC" (lọc cột B)
+        const { row: donHang, rows: ctRows } = await findRowWithDetails(sheets, SPREADSHEET_ID,
+            { range: "Don_hang!A1000:BJ", keys: ["F", "G"], value: maDonHang },
+            { range: "Don_hang_PVC_ct!A3000:AC", key: "B", value: maDonHang });
 
         if (!donHang) {
             return res.send("❌ Không tìm thấy đơn hàng với mã: " + maDonHang);
         }
 
         // --- Chi tiết sản phẩm ---
-        const ctRes = await sheets.spreadsheets.values.get({
-            spreadsheetId: SPREADSHEET_ID,
-            range: "Don_hang_PVC_ct!A3000:AC",
-        });
-        const ctRows = (ctRes.data.values || []).slice(1);
+        // (chi tiết đã đọc cùng đơn hàng ở trên)
 
         const products = ctRows
             .filter((r) => r[1] === maDonHang)
@@ -4490,26 +4433,18 @@ app.get("/bbgnnk/:maDonHang-:soLan", async (req, res) => {
         console.log(`✔️ Mã đơn hàng: ${maDonHang}, số lần: ${soLan}`);
 
         // --- Lấy đơn hàng ---
-        const donHangRes = await sheets.spreadsheets.values.get({
-            spreadsheetId: SPREADSHEET_ID,
-            range: "Don_hang!A1000:BJ",
-        });
-        const rows = donHangRes.data.values || [];
-        const data = rows.slice(1);
-        const donHang =
-            data.find((r) => r[5] === maDonHang) ||
-            data.find((r) => r[6] === maDonHang);
+        // Đọc dòng đơn + các dòng chi tiết của đơn, gộp trong 2 lần gọi API (helpers/sheetRows.js). Kết quả như đọc cả
+        // "Don_hang!A1000:BJ" (tìm cột F, không có mới tìm cột G) và cả "Don_hang_nk_ct!A1:AC" (lọc cột B)
+        const { row: donHang, rows: ctRows } = await findRowWithDetails(sheets, SPREADSHEET_ID,
+            { range: "Don_hang!A1000:BJ", keys: ["F", "G"], value: maDonHang },
+            { range: "Don_hang_nk_ct!A1:AC", key: "B", value: maDonHang });
 
         if (!donHang) {
             return res.send("❌ Không tìm thấy đơn hàng với mã: " + maDonHang);
         }
 
         // --- Chi tiết sản phẩm ---
-        const ctRes = await sheets.spreadsheets.values.get({
-            spreadsheetId: SPREADSHEET_ID,
-            range: "Don_hang_nk_ct!A1:AC",
-        });
-        const ctRows = (ctRes.data.values || []).slice(1);
+        // (chi tiết đã đọc cùng đơn hàng ở trên)
 
         const products = ctRows
             .filter((r) => r[1] === maDonHang)
@@ -4644,26 +4579,18 @@ app.get("/bbnt/:maDonHang-:soLan", async (req, res) => {
         console.log(`✔️ Mã đơn hàng: ${maDonHang}, số lần: ${soLan}`);
 
         // --- Lấy đơn hàng ---
-        const donHangRes = await sheets.spreadsheets.values.get({
-            spreadsheetId: SPREADSHEET_ID,
-            range: "Don_hang!A1000:BJ",
-        });
-        const rows = donHangRes.data.values || [];
-        const data = rows.slice(1);
-        const donHang =
-            data.find((r) => r[5] === maDonHang) ||
-            data.find((r) => r[6] === maDonHang);
+        // Đọc dòng đơn + các dòng chi tiết của đơn, gộp trong 2 lần gọi API (helpers/sheetRows.js). Kết quả như đọc cả
+        // "Don_hang!A1000:BJ" (tìm cột F, không có mới tìm cột G) và cả "Don_hang_PVC_ct!A3000:AC" (lọc cột B)
+        const { row: donHang, rows: ctRows } = await findRowWithDetails(sheets, SPREADSHEET_ID,
+            { range: "Don_hang!A1000:BJ", keys: ["F", "G"], value: maDonHang },
+            { range: "Don_hang_PVC_ct!A3000:AC", key: "B", value: maDonHang });
 
         if (!donHang) {
             return res.send("❌ Không tìm thấy đơn hàng với mã: " + maDonHang);
         }
 
         // --- Chi tiết sản phẩm ---
-        const ctRes = await sheets.spreadsheets.values.get({
-            spreadsheetId: SPREADSHEET_ID,
-            range: "Don_hang_PVC_ct!A3000:AC",
-        });
-        const ctRows = (ctRes.data.values || []).slice(1);
+        // (chi tiết đã đọc cùng đơn hàng ở trên)
 
         const products = ctRows
             .filter((r) => r[1] === maDonHang)
@@ -4800,23 +4727,15 @@ app.get("/bbntnk/:maDonHang-:soLan", async (req, res) => {
         console.log(`✔️ Mã đơn hàng: ${maDonHang}, số lần: ${soLan}`);
 
         // --- Lấy đơn hàng ---
-        const donHangRes = await sheets.spreadsheets.values.get({
-            spreadsheetId: SPREADSHEET_ID,
-            range: "Don_hang!A1000:BJ",
-        });
-        const rows = donHangRes.data.values || [];
-        const data = rows.slice(1);
-        const donHang =
-            data.find((r) => r[5] === maDonHang) ||
-            data.find((r) => r[6] === maDonHang);
+        // Đọc dòng đơn + các dòng chi tiết của đơn, gộp trong 2 lần gọi API (helpers/sheetRows.js). Kết quả như đọc cả
+        // "Don_hang!A1000:BJ" (tìm cột F, không có mới tìm cột G) và cả "Don_hang_nk_ct!A1:AC" (lọc cột B)
+        const { row: donHang, rows: ctRows } = await findRowWithDetails(sheets, SPREADSHEET_ID,
+            { range: "Don_hang!A1000:BJ", keys: ["F", "G"], value: maDonHang },
+            { range: "Don_hang_nk_ct!A1:AC", key: "B", value: maDonHang });
         if (!donHang) return res.send("❌ Không tìm thấy đơn hàng với mã: " + maDonHang);
 
         // --- Chi tiết sản phẩm ---
-        const ctRes = await sheets.spreadsheets.values.get({
-            spreadsheetId: SPREADSHEET_ID,
-            range: "Don_hang_nk_ct!A1:AC",
-        });
-        const ctRows = (ctRes.data.values || []).slice(1);
+        // (chi tiết đã đọc cùng đơn hàng ở trên)
 
         const products = ctRows
             .filter((r) => r[1] === maDonHang)
@@ -4945,13 +4864,8 @@ app.get("/ggh/:maDonHang-:soLan", async (req, res) => {
         console.log(`✔️ Mã đơn hàng: ${maDonHang}, số lần: ${soLan}`);
 
         // --- Lấy đơn hàng ---
-        const donHangRes = await sheets.spreadsheets.values.get({
-            spreadsheetId: SPREADSHEET_ID,
-            range: "Don_hang!A1000:BJ",
-        });
-        const rows = donHangRes.data.values || [];
-        const data = rows.slice(1);
-        const donHang = data.find(r => r[5] === maDonHang) || data.find(r => r[6] === maDonHang);
+        // Chỉ đọc đúng dòng của đơn (helpers/sheetRows.js) – kết quả như đọc cả "Don_hang!A1000:BJ" rồi tìm cột F, không có mới tìm cột G
+        const donHang = await findRow(sheets, SPREADSHEET_ID, { range: "Don_hang!A1000:BJ", keys: ["F", "G"], value: maDonHang });
         if (!donHang) return res.send("❌ Không tìm thấy đơn hàng với mã: " + maDonHang);
 
         // --- Logo ---
