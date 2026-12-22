@@ -1,0 +1,38 @@
+<%#
+  Bộ chọn kỳ báo cáo dùng chung (báo cáo kinh doanh, báo cáo KPI).
+  Locals: P = kỳ từ resolvePeriod(), filters = { ky, thang, quy }, today.
+  Hai ô năm cùng tên "nam": chỉ ô đang hiện được gửi đi (ô ẩn bị disabled).
+%>
+<select name="ky" class="form-select form-select-sm w-auto" id="ky" aria-label="Loại kỳ">
+  <option value="thang" <%= filters.ky === 'thang' ? 'selected' : '' %>>Theo tháng</option>
+  <option value="quy" <%= filters.ky === 'quy' ? 'selected' : '' %>>Theo quý</option>
+  <option value="nam" <%= filters.ky === 'nam' ? 'selected' : '' %>>Theo năm</option>
+  <option value="ntc" <%= filters.ky === 'ntc' ? 'selected' : '' %>>Năm tài chính</option>
+</select>
+<select name="thang" class="form-select form-select-sm w-auto" id="selThang" aria-label="Tháng" <%= filters.ky !== 'thang' ? 'hidden' : '' %>>
+  <% for (let i = 1; i <= 12; i++) { %><option value="<%= i %>" <%= +filters.thang === i ? 'selected' : '' %>>Tháng <%= i %></option><% } %>
+</select>
+<select name="quy" class="form-select form-select-sm w-auto" id="selQuy" aria-label="Quý" <%= filters.ky !== 'quy' ? 'hidden' : '' %>>
+  <% for (let i = 1; i <= 4; i++) { %><option value="<%= i %>" <%= +filters.quy === i ? 'selected' : '' %>>Quý <%= i %><%= P.fiscalQuarters[i] ? ` (Q${P.fiscalQuarters[i]} tài chính)` : '' %></option><% } %>
+</select>
+<select name="nam" class="form-select form-select-sm w-auto" id="selNam" aria-label="Năm" <%= P.fiscal ? 'hidden disabled' : '' %>>
+  <% for (let y = today.getFullYear(); y >= today.getFullYear() - 4; y--) { %><option value="<%= y %>" <%= P.sel.cal === y ? 'selected' : '' %>>Năm <%= y %></option><% } %>
+</select>
+<select name="nam" class="form-select form-select-sm w-auto" id="selNamTc" aria-label="Năm tài chính" title="Năm tài chính: 01/04 → 31/03 năm sau" <%= P.fiscal ? '' : 'hidden disabled' %>>
+  <% for (let y = P.fyNow; y >= P.fyNow - 4; y--) { %><option value="<%= y %>" <%= P.sel.fy === y ? 'selected' : '' %>><%= y %>–<%= y + 1 %> (1/4/<%= y %> – 31/3/<%= y + 1 %>)</option><% } %>
+</select>
+<script>
+(function () {
+  // Chỉ hiện ô tháng/quý/năm phù hợp với loại kỳ
+  var ky = document.getElementById('ky');
+  var el = function (id) { return document.getElementById(id); };
+  function syncKy() {
+    var v = ky.value, tc = v === 'ntc';
+    el('selThang').hidden = v !== 'thang';
+    el('selQuy').hidden = v !== 'quy';
+    el('selNam').hidden = el('selNam').disabled = tc;
+    el('selNamTc').hidden = el('selNamTc').disabled = !tc;
+  }
+  ky.addEventListener('change', syncKy);
+})();
+</script>

@@ -121,20 +121,7 @@
 <div class="filters py-2">
   <div class="container-fluid px-4">
     <form method="GET" class="d-flex flex-wrap gap-2 align-items-center" id="filterForm">
-      <select name="ky" class="form-select form-select-sm w-auto" id="ky">
-        <option value="thang" <%= m.filters.ky === 'thang' ? 'selected' : '' %>>Theo tháng</option>
-        <option value="quy" <%= m.filters.ky === 'quy' ? 'selected' : '' %>>Theo quý</option>
-        <option value="nam" <%= m.filters.ky === 'nam' ? 'selected' : '' %>>Theo năm</option>
-      </select>
-      <select name="thang" class="form-select form-select-sm w-auto" id="selThang" <%= m.filters.ky !== 'thang' ? 'hidden' : '' %>>
-        <% for (let i = 1; i <= 12; i++) { %><option value="<%= i %>" <%= +m.filters.thang === i ? 'selected' : '' %>>Tháng <%= i %></option><% } %>
-      </select>
-      <select name="quy" class="form-select form-select-sm w-auto" id="selQuy" <%= m.filters.ky !== 'quy' ? 'hidden' : '' %>>
-        <% for (let i = 1; i <= 4; i++) { %><option value="<%= i %>" <%= +m.filters.quy === i ? 'selected' : '' %>>Quý <%= i %></option><% } %>
-      </select>
-      <select name="nam" class="form-select form-select-sm w-auto">
-        <% for (let y = m.today.getFullYear(); y >= m.today.getFullYear() - 4; y--) { %><option value="<%= y %>" <%= +m.filters.nam === y ? 'selected' : '' %>>Năm <%= y %></option><% } %>
-      </select>
+      <%- include('partials/kyFilter', { P: m.period, filters: m.filters, today: m.today }) %>
       <select name="nv" class="form-select form-select-sm w-auto" style="max-width:240px">
         <option value="all">Tất cả nhân viên</option>
         <% m.nhanVienList.forEach(nv => { %><option value="<%= nv.key %>" <%= m.filters.nv === nv.key ? 'selected' : '' %>><%= nv.ten %></option><% }) %>
@@ -160,14 +147,14 @@
 <!-- ===================== TỔNG QUAN ===================== -->
 <section id="tong-quan">
   <div class="sec-title"><h2>Tổng quan</h2><span class="role">TGĐ</span><span class="role">TP Kinh doanh</span>
-    <span class="hint">So sánh với <%= P.prev.label.toLowerCase() %><%= P.ky !== 'nam' ? ' và ' + P.yoy.label.toLowerCase() : '' %><%= lfl %></span></div>
+    <span class="hint">So sánh với <%= P.prev.label.toLowerCase() %><%= !['nam', 'ntc'].includes(P.ky) ? ' và ' + P.yoy.label.toLowerCase() : '' %><%= lfl %></span></div>
   <div class="row g-3">
     <div class="col-xl-4 col-lg-6">
       <div class="card-x">
         <div class="tile-label">Doanh số thực ký</div>
         <div class="hero"><%= fmt.short(O.revenue.value) %></div>
         <div class="mt-1"><%- delta(O.deltaPrev, true, 'so với ' + P.prev.label.toLowerCase()) %></div>
-        <% if (P.ky !== 'nam') { %><div><%- delta(O.deltaYoY, true, 'so với cùng kỳ ' + P.yoy.label.toLowerCase()) %></div><% } %>
+        <% if (!['nam', 'ntc'].includes(P.ky)) { %><div><%- delta(O.deltaYoY, true, 'so với cùng kỳ ' + P.yoy.label.toLowerCase()) %></div><% } %>
         <% if (m.kpiApplicable && O.target > 0) { %>
           <div class="tile-sub mt-2">Kế hoạch <strong><%= fmt.short(O.target) %></strong> · đạt <strong><%= pctv(O.kpiPct) %></strong>
             <% if (P.inProgress) { %> · dự báo cuối kỳ <strong><%= pctv(O.forecastPct) %></strong><% } %></div>
@@ -254,20 +241,20 @@
 
 <!-- ===================== XU HƯỚNG ===================== -->
 <section id="xu-huong">
-  <div class="sec-title"><h2>Xu hướng năm <%= P.year %></h2><span class="role">TGĐ</span><span class="role">TP Kinh doanh</span></div>
+  <div class="sec-title"><h2>Xu hướng <%= P.trend.title %></h2><span class="role">TGĐ</span><span class="role">TP Kinh doanh</span></div>
   <div class="row g-3">
     <div class="col-xl-6"><div class="card-x">
-      <div class="tile-label">Doanh số theo tháng: <%= P.year %> so với <%= P.year - 1 %><%= m.kpiApplicable ? ' và kế hoạch' : '' %></div>
-      <div class="legend"><span><span class="sw" style="background:var(--s1)"></span><%= P.year %></span><span><span class="sw" style="background:var(--muted-series)"></span><%= P.year - 1 %></span><% if (m.kpiApplicable) { %><span><span class="ln" style="border-color:var(--ink-2)"></span>Kế hoạch</span><% } %></div>
+      <div class="tile-label">Doanh số theo tháng: <%= P.trend.label %> so với <%= P.trend.prevLabel %><%= m.kpiApplicable ? ' và kế hoạch' : '' %></div>
+      <div class="legend"><span><span class="sw" style="background:var(--s1)"></span><%= P.trend.label %></span><span><span class="sw" style="background:var(--muted-series)"></span><%= P.trend.prevLabel %></span><% if (m.kpiApplicable) { %><span><span class="ln" style="border-color:var(--ink-2)"></span>Kế hoạch</span><% } %></div>
       <div class="chart-box"><canvas id="chMonthly" aria-label="Biểu đồ doanh số theo tháng"></canvas></div>
     </div></div>
     <div class="col-xl-6"><div class="card-x">
-      <div class="tile-label">Doanh số lũy kế từ đầu năm</div>
-      <div class="legend"><span><span class="ln" style="border-color:var(--s1)"></span><%= P.year %></span><span><span class="ln" style="border-color:var(--muted-series)"></span><%= P.year - 1 %></span><% if (m.kpiApplicable) { %><span><span class="ln dash" style="border-color:var(--ink-2)"></span>Kế hoạch lũy kế</span><% } %></div>
+      <div class="tile-label">Doanh số lũy kế từ đầu <%= P.trend.fiscal ? 'năm tài chính (1/4)' : 'năm' %></div>
+      <div class="legend"><span><span class="ln" style="border-color:var(--s1)"></span><%= P.trend.label %></span><span><span class="ln" style="border-color:var(--muted-series)"></span><%= P.trend.prevLabel %></span><% if (m.kpiApplicable) { %><span><span class="ln dash" style="border-color:var(--ink-2)"></span>Kế hoạch lũy kế</span><% } %></div>
       <div class="chart-box"><canvas id="chCum" aria-label="Biểu đồ doanh số lũy kế"></canvas></div>
     </div></div>
     <div class="col-xl-6"><div class="card-x">
-      <div class="tile-label">Cơ cấu mảng theo tháng năm <%= P.year %></div>
+      <div class="tile-label">Cơ cấu mảng theo tháng <%= P.trend.title %></div>
       <div class="legend"><span><span class="sw" style="background:var(--s1)"></span>Nhựa PVC</span><span><span class="sw" style="background:var(--s2)"></span>Nhôm kính</span></div>
       <div class="chart-box"><canvas id="chMang" aria-label="Biểu đồ cơ cấu mảng theo tháng"></canvas></div>
     </div></div>
@@ -275,10 +262,10 @@
       <div class="d-flex justify-content-between"><div class="tile-label">Bảng số liệu theo tháng</div></div>
       <div class="tbl-wrap" style="max-height:330px">
         <table class="t">
-          <thead><tr><th>Tháng</th><th class="n"><%= P.year %></th><th class="n"><%= P.year - 1 %></th><th class="n">Tăng trưởng</th><% if (m.kpiApplicable) { %><th class="n">Kế hoạch</th><th class="n">% lũy kế KH</th><% } %></tr></thead>
+          <thead><tr><th>Tháng</th><th class="n"><%= P.trend.label %></th><th class="n"><%= P.trend.prevLabel %></th><th class="n">Tăng trưởng</th><% if (m.kpiApplicable) { %><th class="n">Kế hoạch</th><th class="n">% lũy kế KH</th><% } %></tr></thead>
           <tbody>
           <% m.months.forEach(x => { %>
-            <tr><td>Tháng <%= x.month %><%= x.partial ? ' *' : '' %></td><td class="n"><%= money(x.value) %></td><td class="n"><%= money(x.lastYear) %></td>
+            <tr><td><%= x.longLabel %><%= x.partial ? ' *' : '' %></td><td class="n"><%= money(x.value) %></td><td class="n"><%= money(x.lastYear) %></td>
               <td class="n"><%- x.value === null ? '–' : delta(x.delta, true, '') %></td>
               <% if (m.kpiApplicable) { %><td class="n"><%= money(x.kpi) %></td><td class="n"><%= x.cum === null ? '–' : pctv(x.cum / (x.cumKpi || NaN)) %></td><% } %></tr>
           <% }) %>
@@ -556,13 +543,6 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script>
 (function () {
-  // Bộ lọc: chỉ hiện ô tháng/quý phù hợp
-  var ky = document.getElementById('ky');
-  function syncKy() {
-    document.getElementById('selThang').hidden = ky.value !== 'thang';
-    document.getElementById('selQuy').hidden = ky.value !== 'quy';
-  }
-  ky.addEventListener('change', syncKy);
 
   if (!window.Chart) return;
   var D = JSON.parse(document.getElementById('chart-data').textContent);
@@ -598,8 +578,8 @@
 
   // 1. Doanh số theo tháng: năm nay (nhấn) vs năm trước (nền) + kế hoạch
   var ds1 = [
-    Object.assign({ type: 'bar', label: String(D.year), data: D.months.map(function (m) { return m.value; }), backgroundColor: C.s1, order: 2 }, bar),
-    Object.assign({ type: 'bar', label: String(D.year - 1), data: D.months.map(function (m) { return m.lastYear; }), backgroundColor: C.muted, order: 3 }, bar)
+    Object.assign({ type: 'bar', label: D.yearLabel, data: D.months.map(function (m) { return m.value; }), backgroundColor: C.s1, order: 2 }, bar),
+    Object.assign({ type: 'bar', label: D.prevYearLabel, data: D.months.map(function (m) { return m.lastYear; }), backgroundColor: C.muted, order: 3 }, bar)
   ];
   if (D.kpi) ds1.push({ type: 'line', label: 'Kế hoạch', data: D.months.map(function (m) { return m.kpi || null; }), borderColor: C.ink2, borderWidth: 2, pointRadius: 0, pointHoverRadius: 4, stepped: 'middle', order: 1 });
   new Chart(document.getElementById('chMonthly'), {
@@ -609,8 +589,8 @@
 
   // 2. Lũy kế
   var ds2 = [
-    { label: String(D.year), data: D.months.map(function (m) { return m.cum; }), borderColor: C.s1, backgroundColor: C.s1, borderWidth: 2, pointRadius: 0, pointHoverRadius: 5, pointHoverBorderColor: C.surface, pointHoverBorderWidth: 2, tension: 0.2 },
-    { label: String(D.year - 1), data: D.months.map(function (m) { return m.cumLastYear; }), borderColor: C.muted, backgroundColor: C.muted, borderWidth: 2, pointRadius: 0, pointHoverRadius: 5, tension: 0.2 }
+    { label: D.yearLabel, data: D.months.map(function (m) { return m.cum; }), borderColor: C.s1, backgroundColor: C.s1, borderWidth: 2, pointRadius: 0, pointHoverRadius: 5, pointHoverBorderColor: C.surface, pointHoverBorderWidth: 2, tension: 0.2 },
+    { label: D.prevYearLabel, data: D.months.map(function (m) { return m.cumLastYear; }), borderColor: C.muted, backgroundColor: C.muted, borderWidth: 2, pointRadius: 0, pointHoverRadius: 5, tension: 0.2 }
   ];
   if (D.kpi) ds2.push({ label: 'Kế hoạch lũy kế', data: D.months.map(function (m) { return m.cumKpi || null; }), borderColor: C.ink2, backgroundColor: C.ink2, borderWidth: 2, borderDash: [5, 4], pointRadius: 0, pointHoverRadius: 4 });
   new Chart(document.getElementById('chCum'), {

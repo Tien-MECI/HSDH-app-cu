@@ -106,22 +106,43 @@ export function fmtNum(v, digits = 0) {
 }
 
 // ---------------------------------------------------------------------------
-// Kỳ báo cáo: tháng / quý / năm, kèm kỳ trước và cùng kỳ năm trước (so sánh cùng số ngày)
+// Năm tài chính (kỳ kế toán năm) của công ty: 01/04 năm N → 31/03 năm N+1.
+// Gọi theo năm bắt đầu: "Năm tài chính 2026–2027" = 01/04/2026 – 31/03/2027.
 // ---------------------------------------------------------------------------
+export const FISCAL_START_MONTH = 4;
+export const fiscalYearOf = (d) => (d.getMonth() + 1 >= FISCAL_START_MONTH ? d.getFullYear() : d.getFullYear() - 1);
+export const fiscalLabel = (y) => `${y}–${y + 1}`;
+// Quý dương lịch q tương ứng quý mấy của năm tài chính (null nếu năm tài chính không bắt đầu đầu quý)
+export function fiscalQuarter(q) {
+    const off = FISCAL_START_MONTH - 1;
+    if (off % 3) return null;
+    return ((q - 1 - off / 3 + 4) % 4) + 1;
+}
+
+// ---------------------------------------------------------------------------
+// Kỳ báo cáo: tháng / quý / năm dương lịch / năm tài chính,
+// kèm kỳ trước và cùng kỳ năm trước (so sánh cùng số ngày)
+// ---------------------------------------------------------------------------
+const KY = ['thang', 'quy', 'nam', 'ntc'];
+
 export function periodRange(ky, year, idx) {
     if (ky === 'thang') return [new Date(year, idx - 1, 1), new Date(year, idx, 0)];
     if (ky === 'quy') return [new Date(year, (idx - 1) * 3, 1), new Date(year, idx * 3, 0)];
+    if (ky === 'ntc') return [new Date(year, FISCAL_START_MONTH - 1, 1), new Date(year + 1, FISCAL_START_MONTH - 1, 0)];
     return [new Date(year, 0, 1), new Date(year, 11, 31)];
 }
 export function periodLabel(ky, year, idx) {
     if (ky === 'thang') return `Tháng ${idx}/${year}`;
     if (ky === 'quy') return `Quý ${idx}/${year}`;
+    if (ky === 'ntc') return `Năm tài chính ${fiscalLabel(year)}`;
     return `Năm ${year}`;
 }
 
 export function resolvePeriod(q, today) {
-    const ky = ['thang', 'quy', 'nam'].includes(q.ky) ? q.ky : 'thang';
-    const year = parseInt(q.nam, 10) || today.getFullYear();
+    const ky = KY.includes(q.ky) ? q.ky : 'thang';
+    const fyNow = fiscalYearOf(today);
+    // Kỳ "ntc": nam = năm bắt đầu năm tài chính
+    const year = parseInt(q.nam, 10) || (ky === 'ntc' ? fyNow : today.getFullYear());
     let idx = 1;
     if (ky === 'thang') idx = Math.min(12, Math.max(1, parseInt(q.thang, 10) || today.getMonth() + 1));
     if (ky === 'quy') idx = Math.min(4, Math.max(1, parseInt(q.quy, 10) || Math.floor(today.getMonth() / 3) + 1));
@@ -140,13 +161,36 @@ export function resolvePeriod(q, today) {
     const [yStart, yEnd] = periodRange(ky, year - 1, idx);
     const lfl = (s, e) => [s, minDate(e, addDays(s, Math.max(0, elapsedDays - 1)))];
 
+    const fiscal = ky === 'ntc';
+    // Năm của biểu đồ xu hướng 12 tháng & lũy kế: năm tài chính chứa kỳ đang xem (tháng, quý, năm tài chính);
+    // riêng kỳ "Theo năm" dùng năm dương lịch 1/1–31/12.
+    const tFiscal = ky !== 'nam';
+    const tYear = tFiscal ? fiscalYearOf(start) : year;
+    const trend = {
+        fiscal: tFiscal, year: tYear,
+        months: Array.from({ length: 12 }, (_, i) => {
+            const d = new Date(tYear, (tFiscal ? FISCAL_START_MONTH - 1 : 0) + i, 1);
+            return { y: d.getFullYear(), m: d.getMonth() + 1 };
+        }),
+        title: tFiscal ? `năm tài chính ${fiscalLabel(tYear)}` : `năm ${tYear}`,
+        label: tFiscal ? `NTC ${fiscalLabel(tYear)}` : String(tYear),
+        prevLabel: tFiscal ? `NTC ${fiscalLabel(tYear - 1)}` : String(tYear - 1),
+    };
+    // Mốc để chuyển qua lại giữa năm dương lịch và năm tài chính trên bộ lọc
+    const anchor = start > today ? start : elapsedEnd;
+
     return {
-        ky, year, idx, start, end, elapsedEnd, elapsedDays, totalDays, inProgress,
+        ky, year, idx, start, end, elapsedEnd, elapsedDays, totalDays, inProgress, fiscal,
         isFuture: start > today,
         label: periodLabel(ky, year, idx),
         prev: { label: periodLabel(ky, pYear, pIdx), range: lfl(pStart, pEnd) },
         yoy: { label: periodLabel(ky, year - 1, idx), range: lfl(yStart, yEnd) },
         timeShare: elapsedDays / totalDays,
+        trend,
+        // Cho bộ lọc: năm dương lịch / năm tài chính đang chọn, năm tài chính hiện tại, quý tài chính tương ứng
+        sel: { cal: fiscal ? anchor.getFullYear() : year, fy: fiscal ? year : fiscalYearOf(anchor) },
+        fyNow,
+        fiscalQuarters: [null, 1, 2, 3, 4].map(x => (x ? fiscalQuarter(x) : null)),
     };
 }
 

@@ -141,20 +141,7 @@
 <div class="filters py-2">
   <div class="container-fluid px-4">
     <form method="GET" class="d-flex flex-wrap gap-2 align-items-center" id="filterForm">
-      <select name="ky" class="form-select form-select-sm w-auto" id="ky">
-        <option value="thang" <%= m.filters.ky === 'thang' ? 'selected' : '' %>>Theo tháng</option>
-        <option value="quy" <%= m.filters.ky === 'quy' ? 'selected' : '' %>>Theo quý</option>
-        <option value="nam" <%= m.filters.ky === 'nam' ? 'selected' : '' %>>Theo năm</option>
-      </select>
-      <select name="thang" class="form-select form-select-sm w-auto" id="selThang" <%= m.filters.ky !== 'thang' ? 'hidden' : '' %>>
-        <% for (let i = 1; i <= 12; i++) { %><option value="<%= i %>" <%= +m.filters.thang === i ? 'selected' : '' %>>Tháng <%= i %></option><% } %>
-      </select>
-      <select name="quy" class="form-select form-select-sm w-auto" id="selQuy" <%= m.filters.ky !== 'quy' ? 'hidden' : '' %>>
-        <% for (let i = 1; i <= 4; i++) { %><option value="<%= i %>" <%= +m.filters.quy === i ? 'selected' : '' %>>Quý <%= i %></option><% } %>
-      </select>
-      <select name="nam" class="form-select form-select-sm w-auto">
-        <% for (let y = m.today.getFullYear(); y >= m.today.getFullYear() - 4; y--) { %><option value="<%= y %>" <%= +m.filters.nam === y ? 'selected' : '' %>>Năm <%= y %></option><% } %>
-      </select>
+      <%- include('partials/kyFilter', { P: m.period, filters: m.filters, today: m.today }) %>
       <select name="nv" class="form-select form-select-sm w-auto" style="max-width:260px">
         <option value="">Tất cả nhân viên</option>
         <% m.nhanVienList.forEach(nv => { %><option value="<%= nv.key %>" <%= m.filters.nv === nv.key ? 'selected' : '' %>><%= nv.label %></option><% }) %>
@@ -649,12 +636,6 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script>
 (function () {
-  var ky = document.getElementById('ky');
-  ky.addEventListener('change', function () {
-    document.getElementById('selThang').hidden = ky.value !== 'thang';
-    document.getElementById('selQuy').hidden = ky.value !== 'quy';
-  });
-
   if (!window.Chart) return;
   var D = JSON.parse(document.getElementById('chart-data').textContent);
   var css = getComputedStyle(document.documentElement);

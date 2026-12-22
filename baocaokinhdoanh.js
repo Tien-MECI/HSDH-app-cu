@@ -399,19 +399,21 @@ function buildReport(data, query = {}, today = todayVN()) {
         .filter(p => p.value > 0 || p.cungKy > 0)
         .sort((a, b) => b.value - a.value || b.cungKy - a.cungKy);
 
-    // Xu hướng 12 tháng của năm báo cáo và năm trước
+    // Xu hướng 12 tháng của năm tài chính chứa kỳ báo cáo (kỳ "Theo năm": năm dương lịch) và năm trước
     const months = [];
     let cumN = 0, cumY = 0, cumK = 0;
-    for (let m = 1; m <= 12; m++) {
-        const [s, e] = periodRange('thang', P.year, m);
-        const [ys, ye] = periodRange('thang', P.year - 1, m);
+    for (const { y: yr, m } of P.trend.months) {
+        const [s, e] = periodRange('thang', yr, m);
+        const [ys, ye] = periodRange('thang', yr - 1, m);
         const n = s > today ? null : sumRev(s, minDate(e, today));
         const y = sumRev(ys, ye);
         const k = kpiApplicable ? kpiTarget(kpis, nvFilter, s, e) : 0;
         if (n) cumN += n.value;
         cumY += y.value; cumK += k;
         months.push({
-            month: m, label: `T${m}`,
+            month: m, year: yr,
+            label: P.trend.fiscal ? `T${m}/${String(yr).slice(2)}` : `T${m}`,
+            longLabel: P.trend.fiscal ? `Tháng ${m}/${yr}` : `Tháng ${m}`,
             value: n ? n.value : null, nhua: n ? n.nhua : null, nhom: n ? n.nhom : null, count: n ? n.count : null,
             lastYear: y.value, kpi: k, delta: n ? pctChange(n.value, y.value) : null,
             cum: n ? cumN : null, cumLastYear: cumY, cumKpi: cumK,
@@ -651,10 +653,10 @@ async function buildExcel(m) {
     ], m.insights, { orientation: 'landscape' });
 
     // 2. Xu hướng tháng
-    addTableSheet(wb, 'Xu hướng theo tháng', `DOANH SỐ THEO THÁNG NĂM ${P.year} SO VỚI ${P.year - 1}`, scope, [
-        { header: 'Tháng', value: r => `Tháng ${r.month}${r.partial ? ' (đang chạy)' : ''}` },
-        { header: `Doanh số ${P.year}`, value: r => r.value, fmt: 'money', total: 'sum' },
-        { header: `Doanh số ${P.year - 1}`, value: r => r.lastYear, fmt: 'money', total: 'sum' },
+    addTableSheet(wb, 'Xu hướng theo tháng', `DOANH SỐ THEO THÁNG ${P.trend.title.toUpperCase()} SO VỚI ${P.trend.prevLabel}`, scope, [
+        { header: 'Tháng', value: r => `${r.longLabel}${r.partial ? ' (đang chạy)' : ''}` },
+        { header: `Doanh số ${P.trend.label}`, value: r => r.value, fmt: 'money', total: 'sum' },
+        { header: `Doanh số ${P.trend.prevLabel}`, value: r => r.lastYear, fmt: 'money', total: 'sum' },
         { header: 'Tăng trưởng', value: r => r.delta, fmt: 'pct' },
         { header: 'Mảng nhựa PVC', value: r => r.nhua, fmt: 'money', total: 'sum' },
         { header: 'Mảng nhôm kính', value: r => r.nhom, fmt: 'money', total: 'sum' },
@@ -747,7 +749,7 @@ async function buildExcel(m) {
         { header: 'Dòng sản phẩm', value: r => r.name },
         { header: 'Giá trị kỳ này', value: r => r.value, fmt: 'money', total: 'sum' },
         { header: 'Tỷ trọng', value: r => r.share, fmt: 'pct' },
-        { header: `Cùng kỳ ${P.year - 1}`, value: r => r.cungKy, fmt: 'money', total: 'sum' },
+        { header: `Cùng kỳ ${P.yoy.label.toLowerCase()}`, value: r => r.cungKy, fmt: 'money', total: 'sum' },
         { header: 'Tăng trưởng', value: r => r.delta, fmt: 'pct' },
     ], m.products, { note: 'Giá trị dòng hàng theo báo giá (Thanh_tien chi tiết) của các đơn đã ghi nhận doanh số – dùng để xem cơ cấu, có thể chênh với giá trị thực ký.' });
 
@@ -805,7 +807,7 @@ async function buildExcel(m) {
 // Dữ liệu cho biểu đồ (gửi xuống trình duyệt)
 function chartPayload(m) {
     return {
-        year: m.period.year,
+        yearLabel: m.period.trend.label, prevYearLabel: m.period.trend.prevLabel,
         months: m.months.map(x => ({ label: x.label, value: x.value, lastYear: x.lastYear, kpi: x.kpi, cum: x.cum, cumLastYear: x.cumLastYear, cumKpi: x.cumKpi, nhua: x.nhua, nhom: x.nhom, partial: x.partial })),
         kpi: m.kpiApplicable,
         products: m.products.filter(p => p.value > 0).slice(0, 12).map(p => ({ name: p.name, value: p.value, share: p.share })),

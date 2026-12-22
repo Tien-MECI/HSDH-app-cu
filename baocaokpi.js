@@ -517,10 +517,12 @@ function scorePerson(kpiRows, metrics, P) {
 // ---------------------------------------------------------------------------
 function trendBuckets(P) {
     if (P.ky !== 'thang') {
-        const n = P.ky === 'quy' ? 3 : 12, m0 = P.start.getMonth();
+        // Quý: 3 tháng; năm / năm tài chính: 12 tháng tính từ tháng đầu kỳ (năm tài chính vắt sang năm sau)
+        const n = P.ky === 'quy' ? 3 : 12;
         return Array.from({ length: n }, (_, i) => {
-            const [s, e] = periodRange('thang', P.year, m0 + i + 1);
-            return { s, e, label: `T${m0 + i + 1}` };
+            const d = new Date(P.start.getFullYear(), P.start.getMonth() + i, 1);
+            const [s, e] = periodRange('thang', d.getFullYear(), d.getMonth() + 1);
+            return { s, e, label: P.fiscal ? `T${d.getMonth() + 1}/${String(d.getFullYear()).slice(2)}` : `T${d.getMonth() + 1}` };
         });
     }
     const out = [];
