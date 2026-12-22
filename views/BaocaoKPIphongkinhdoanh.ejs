@@ -1,1996 +1,725 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><%= reportTitle %> - Hệ thống KPI Phòng Kinh Doanh</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.8.1/font/bootstrap-icons.css">
-    <link href="https://cdn.datatables.net/1.11.5/css/dataTables.bootstrap5.min.css" rel="stylesheet">
-    <style>
-        :root {
-            --primary-color: #007bff;
-            --secondary-color: #0069d9;
-            --success-color: #28a745;
-            --warning-color: #ffc107;
-            --danger-color: #dc3545;
-            --dark-color: #343a40;
-            --light-color: #f8f9fa;
-            --blue-dark: #0056b3;
-            --blue-light: #17a2b8;
-            --gray-light: #6c757d;
-        }
-        
-        body {
-            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
-            min-height: 100vh;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-        }
-        
-        .navbar-brand {
-            font-weight: 700;
-            color: var(--blue-dark) !important;
-        }
-        
-        .card {
-            border-radius: 15px;
-            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.08);
-            border: none;
-            margin-bottom: 20px;
-            transition: transform 0.3s;
-        }
-        
-        .card:hover {
-            transform: translateY(-5px);
-        }
-        
-        .card-header {
-            background: linear-gradient(45deg, var(--primary-color), var(--blue-dark));
-            color: white;
-            border-radius: 15px 15px 0 0 !important;
-            padding: 15px 20px;
-            font-weight: 600;
-            border: none;
-        }
-        
-        .btn-primary {
-            background: linear-gradient(45deg, var(--primary-color), var(--blue-dark));
-            border: none;
-            border-radius: 8px;
-            padding: 10px 20px;
-            font-weight: 600;
-            transition: all 0.3s;
-        }
-        
-        .btn-primary:hover {
-            background: linear-gradient(45deg, var(--blue-dark), var(--primary-color));
-            transform: scale(1.05);
-        }
-        
-        .btn-danger {
-            background: linear-gradient(45deg, #dc3545, #c82333);
-            border: none;
-            border-radius: 8px;
-            padding: 10px 20px;
-            font-weight: 600;
-            transition: all 0.3s;
-        }
-        
-        .btn-warning {
-            background: linear-gradient(45deg, #ffc107, #e0a800);
-            border: none;
-            border-radius: 8px;
-            padding: 10px 20px;
-            font-weight: 600;
-            transition: all 0.3s;
-        }
-        
-        .kpi-badge {
-            padding: 8px 15px;
-            border-radius: 20px;
-            font-weight: 600;
-            font-size: 0.9rem;
-        }
-        
-        .kpi-good {
-            background: linear-gradient(45deg, #d4edda, #c3e6cb);
-            color: #155724;
-        }
-        
-        .kpi-warning {
-            background: linear-gradient(45deg, #fff3cd, #ffeaa7);
-            color: #856404;
-        }
-        
-        .kpi-danger {
-            background: linear-gradient(45deg, #f8d7da, #f5c6cb);
-            color: #721c24;
-        }
-        
-        .stat-card {
-            text-align: center;
-            padding: 20px;
-            border-radius: 12px;
-            margin-bottom: 20px;
-            color: white;
-        }
-        
-        .stat-card-sales {
-            background: linear-gradient(45deg, #007bff, #0056b3);
-        }
-        
-        .stat-card-conversion {
-            background: linear-gradient(45deg, #28a745, #1e7e34);
-        }
-        
-        .stat-card-customer {
-            background: linear-gradient(45deg, #17a2b8, #138496);
-        }
-        
-        .stat-card-revenue {
-            background: linear-gradient(45deg, #6f42c1, #5a3d8e);
-        }
-        
-        .filter-section {
-            background: white;
-            padding: 20px;
-            border-radius: 15px;
-            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.05);
-            margin-bottom: 25px;
-        }
-        
-        .table-hover tbody tr:hover {
-            background: linear-gradient(90deg, rgba(0,123,255,0.05), rgba(0,86,179,0.05));
-        }
-        
-        .table thead th {
-            background: linear-gradient(45deg, var(--primary-color), var(--blue-dark));
-            color: white;
-            border: none;
-            font-weight: 600;
-            padding: 15px;
-        }
-        
-        .pagination .page-item.active .page-link {
-            background: linear-gradient(45deg, var(--primary-color), var(--blue-dark));
-            border-color: var(--primary-color);
-        }
-        
-        .excel-btn {
-            background: linear-gradient(45deg, #1d6f42, #28a745);
-            color: white;
-            border: none;
-            border-radius: 8px;
-            padding: 12px 25px;
-            font-weight: 600;
-            transition: all 0.3s;
-        }
-        
-        .excel-btn:hover {
-            background: linear-gradient(45deg, #28a745, #1d6f42);
-            transform: scale(1.05);
-            color: white;
-        }
-        
-        .report-title {
-            color: var(--blue-dark);
-            font-weight: 700;
-            margin-bottom: 20px;
-            padding-bottom: 15px;
-            border-bottom: 3px solid var(--primary-color);
-        }
-        
-        .info-box {
-            background: linear-gradient(45deg, #e3f2fd, #bbdefb);
-            border-left: 5px solid var(--primary-color);
-            padding: 15px;
-            border-radius: 8px;
-            margin-bottom: 15px;
-        }
-        
-        .chart-container {
-            background: white;
-            padding: 20px;
-            border-radius: 15px;
-            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.05);
-            margin-bottom: 25px;
-        }
-        
-        .export-section {
-            position: sticky;
-            top: 20px;
-            z-index: 100;
-        }
-        
-        .date-input-group {
-            position: relative;
-        }
-        
-        .date-input-group .form-control[readonly] {
-            background-color: #fff;
-            cursor: pointer;
-        }
-        
-        .date-input-group .form-control[readonly]:hover {
-            background-color: #f8f9fa;
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Báo cáo KPI phòng kinh doanh – <%= m.period.label %></title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.8.1/font/bootstrap-icons.css">
+<style>
+  :root {
+    --surface: #ffffff; --page: #f5f6f8; --ink: #191919; --ink-2: #666666;
+    --grid: #e7e7e7; --axis: #c2c2c2; --border: rgba(11,11,11,0.10);
+    --s1: #257de0; --s2: #f47230; --s3: #00b894; --muted-series: #b5b5b5; --track: #cce3fd;
+    --good: #0aac23; --good-text: #006c10; --warning: #fbb315; --serious: #f18a59; --critical: #dc3c3d;
+    --head: #2c3e50;
+  }
+  body { background: var(--page); color: var(--ink); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 14px; }
+  .topbar { background: var(--head); color: #fff; }
+  .topbar h1 { font-size: 1.25rem; margin: 0; font-weight: 600; }
+  .topbar .sub { color: #c9d3dd; font-size: .85rem; }
+  .filters { background: var(--surface); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 50; }
+  .filters .form-select, .filters .btn { font-size: .85rem; }
+  .secnav a { color: var(--ink-2); text-decoration: none; font-size: .82rem; padding: .25rem .55rem; border-radius: 999px; white-space: nowrap; }
+  .secnav a:hover { background: #eef3fb; color: var(--ink); }
+  section { scroll-margin-top: 120px; }
+  .card-x { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px; height: 100%; }
+  .sec-title { display: flex; align-items: baseline; gap: .6rem; flex-wrap: wrap; margin: 28px 0 12px; }
+  .sec-title h2 { font-size: 1.05rem; font-weight: 600; margin: 0; }
+  .sec-title .hint { color: var(--ink-2); font-size: .82rem; }
+  .role { display: inline-block; font-size: .7rem; padding: 1px 7px; border-radius: 999px; background: #eef1f5; color: #3d4a57; margin-left: 2px; }
+  .tile-label { color: var(--ink-2); font-size: .8rem; margin-bottom: 2px; }
+  .tile-value { font-size: 1.6rem; font-weight: 600; line-height: 1.2; }
+  .hero { font-size: 3rem; font-weight: 600; line-height: 1.05; }
+  .tile-sub { color: var(--ink-2); font-size: .8rem; margin-top: 4px; }
+  .delta { font-weight: 600; font-size: .82rem; }
+  .delta.up-good { color: var(--good-text); } .delta.down-bad { color: #b42324; } .muted { color: var(--ink-2); }
+  .meter { position: relative; height: 8px; background: var(--track); border-radius: 999px; margin-top: 6px; min-width: 70px; }
+  .meter-fill { height: 100%; border-radius: 999px; background: var(--s1); }
+  .meter-fill.warn { background: var(--warning); } .meter-fill.bad { background: var(--critical); } .meter-fill.ok { background: var(--s1); }
+  .meter-time { position: absolute; top: -3px; width: 2px; height: 14px; background: var(--ink); border-radius: 1px; }
+  .insight { border: 1px solid var(--border); border-left-width: 4px; border-radius: 8px; padding: 10px 14px; background: var(--surface); margin-bottom: 8px; }
+  .insight.critical { border-left-color: var(--critical); } .insight.serious { border-left-color: var(--serious); }
+  .insight.warning { border-left-color: var(--warning); } .insight.info { border-left-color: var(--s1); } .insight.good { border-left-color: var(--good); }
+  .insight .lv { font-size: .75rem; font-weight: 600; }
+  .insight.critical .lv i { color: var(--critical); } .insight.serious .lv i { color: var(--serious); } .insight.warning .lv i { color: #d28e05; }
+  .insight.info .lv i { color: var(--s1); } .insight.good .lv i { color: var(--good); }
+  .insight .ttl { font-weight: 600; } .insight .act { margin-top: 4px; font-size: .85rem; }
+  .insight .act i { color: var(--s1); }
+  table.t { width: 100%; border-collapse: collapse; font-size: .82rem; }
+  table.t th { background: #f0f2f5; color: #3d4a57; font-weight: 600; padding: 6px 8px; border-bottom: 1px solid var(--axis); white-space: nowrap; position: sticky; top: 0; z-index: 1; }
+  table.t td { padding: 5px 8px; border-bottom: 1px solid var(--grid); vertical-align: middle; }
+  table.t td.n, table.t th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  table.t tr.total td { font-weight: 600; background: #f7f9fc; }
+  table.t tr.grp td { border-top: 2px solid var(--axis); }
+  table.t tbody tr:hover td { background: #f7faff; }
+  .tbl-wrap { overflow: auto; max-height: 520px; }
+  .chart-box { position: relative; height: 300px; }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: .8rem; color: var(--ink-2); margin-bottom: 6px; }
+  .legend .sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+  .legend .ln { display: inline-block; width: 16px; height: 0; border-top: 2px solid; margin-right: 5px; vertical-align: 3px; }
+  .legend .ln.dash { border-top-style: dashed; }
+  .tag { font-size: .72rem; padding: 1px 7px; border-radius: 4px; background: #eef1f5; color: #3d4a57; white-space: nowrap; }
+  .tag.warn { background: #fff4d6; color: #7a5200; } .tag.bad { background: #fde3e3; color: #8a1c1c; } .tag.new { background: #e3f0ff; color: #1757ac; }
+  .g-good { background: #e2f6e5; color: #0b5d19; } .g-warning { background: #fff4d6; color: #7a5200; }
+  .g-serious { background: #fde9df; color: #8a3a12; } .g-critical { background: #fde3e3; color: #8a1c1c; } .g-none { background: #eef1f5; color: #555; }
+  .g-good i { color: var(--good); } .g-warning i { color: #d28e05; } .g-serious i { color: var(--serious); } .g-critical i { color: var(--critical); }
+  .seg { display: flex; height: 12px; gap: 2px; margin-top: 8px; }
+  .seg > div { border-radius: 3px; min-width: 4px; }
+  .hbar { height: 8px; background: #eef1f5; border-radius: 999px; min-width: 60px; }
+  .hbar > div { height: 100%; background: var(--s1); border-radius: 999px; }
+  .empty { color: var(--ink-2); font-size: .85rem; padding: 12px 0; }
+  .defs li { margin-bottom: 4px; }
+  .small-note { font-size: .78rem; color: var(--ink-2); }
+  @media print {
+    .filters, .secnav, .no-print, .topbar .btn { display: none !important; }
+    body { background: #fff; font-size: 11px; }
+    .card-x, .insight, section { break-inside: avoid; }
+    .tbl-wrap { max-height: none; overflow: visible; }
+  }
+</style>
 </head>
 <body>
-    <!-- Navigation Bar -->
-    <nav class="navbar navbar-expand-lg navbar-light bg-white shadow-sm mb-4">
-        <div class="container">
-            <a class="navbar-brand" href="/">
-                <i class="bi bi-graph-up"></i> HỆ THỐNG KPI PHÒNG KINH DOANH
-            </a>
-            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
-                <span class="navbar-toggler-icon"></span>
-            </button>
-            <div class="collapse navbar-collapse" id="navbarNav">
-                <ul class="navbar-nav ms-auto">
-                    <li class="nav-item">
-                        <a class="nav-link active" href="/baocao-kpi-phong-kinh-doanh">
-                            <i class="bi bi-speedometer2"></i> Dashboard
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="/bien-ban-cuoc-hop">
-                            <i class="bi bi-journal-text"></i> Biên bản họp
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link excel-btn" href="/export-excel-kpi">
-                            <i class="bi bi-file-earmark-excel"></i> Xuất Excel
-                        </a>
-                    </li>
-                </ul>
-            </div>
-        </div>
-    </nav>
+<%
+  const P = m.period, O = m.overview, LIM = m.constants.LIST_LIMIT;
+  const LV = { critical: ['bi-x-octagon-fill', 'Nghiêm trọng'], serious: ['bi-exclamation-triangle-fill', 'Cần xử lý'], warning: ['bi-exclamation-circle-fill', 'Lưu ý'], info: ['bi-info-circle-fill', 'Thông tin'], good: ['bi-check-circle-fill', 'Tốt'] };
+  const GI = { good: 'bi-check-circle-fill', warning: 'bi-exclamation-circle-fill', serious: 'bi-exclamation-triangle-fill', critical: 'bi-x-octagon-fill', none: 'bi-dash-circle' };
+  const isNum = (v) => typeof v === 'number' && isFinite(v);
+  function delta(r, upGood, vs) {
+    if (!isNum(r)) return `<span class="delta muted">–</span> <span class="muted">${vs || ''}</span>`;
+    const good = r === 0 ? null : (r > 0) === upGood;
+    const cls = good === null ? 'muted' : good ? 'up-good' : 'down-bad';
+    const icon = r > 0 ? 'bi-arrow-up-right' : r < 0 ? 'bi-arrow-down-right' : 'bi-dash';
+    return `<span class="delta ${cls}"><i class="bi ${icon}"></i> ${fmt.delta(r)}</span> <span class="muted">${vs || ''}</span>`;
+  }
+  const chg = (cur, prev) => (isNum(prev) && prev > 0 ? (cur - prev) / prev : null);
+  function meter(pct, basis, timeShare) {
+    if (!isNum(pct)) return '';
+    const b = isNum(basis) ? basis : pct;
+    const cls = b >= 0.85 ? 'ok' : b >= 0.7 ? 'warn' : 'bad';
+    const t = isNum(timeShare) ? `<div class="meter-time" style="left:calc(${Math.min(100, timeShare * 100).toFixed(1)}% - 1px)" title="Thời gian đã qua của kỳ"></div>` : '';
+    return `<div class="meter" role="img" aria-label="Đạt ${fmt.pct(pct)}"><div class="meter-fill ${cls}" style="width:${Math.min(100, Math.max(0, pct * 100)).toFixed(1)}%"></div>${t}</div>`;
+  }
+  const gradeTag = (g) => `<span class="tag g-${g.level}"><i class="bi ${GI[g.level]}"></i> ${g.label}</span>`;
+  const money = (v) => isNum(v) ? fmt.money(v) : '–';
+  const pctv = (v, d) => fmt.pct(v, d);
+  const num = (v, d) => isNum(v) ? fmt.num(v, d) : '–';
+  function kval(it, v) {
+    if (!isNum(v)) return '–';
+    if (it.kind === 'rate') return fmt.pct(v, 1);
+    if (it.money) return fmt.short(v);
+    return fmt.num(v, 1);
+  }
+  const hbar = (share) => `<div class="hbar"><div style="width:${Math.min(100, Math.max(0, (share || 0) * 100)).toFixed(1)}%"></div></div>`;
+  const lfl = P.inProgress ? ` (cùng ${P.elapsedDays} ngày đầu kỳ)` : '';
+  const scope = m.nvFilter ? m.nvFilter.label : 'Toàn phòng kinh doanh';
+  const timeShare = P.inProgress ? P.timeShare : null;
+  const vsPrev = 'so với ' + P.prev.label.toLowerCase();
+  const bckdQs = 'ky=' + P.ky + (P.ky === 'thang' ? '&thang=' + P.idx : P.ky === 'quy' ? '&quy=' + P.idx : '') + '&nam=' + P.year + (m.nvFilter ? '&nv=' + encodeURIComponent(m.nvFilter.key) : '');
+%>
 
-    <div class="container">
-        <!-- Page Header -->
-        <div class="row mb-4">
-            <div class="col-md-8">
-                <h1 class="report-title">
-                    <i class="bi bi-bar-chart-line"></i> <%= reportTitle %>
-                </h1>
-                <p class="text-muted">
-                    <i class="bi bi-calendar"></i> Thời gian: <%= new Date().toLocaleDateString('vi-VN') %>
-                    <% if (filterType !== 'none' && startDate) { %>
-                        | <i class="bi bi-filter"></i> Đã lọc: 
-                        <% if (filterType === 'day') { %>
-                            Ngày <%= formatDate(startDate) %>
-                        <% } else if (filterType === 'week') { %>
-                            Tuần <%= formatDate(startDate) %>
-                        <% } else if (filterType === 'month') { %>
-                            Tháng <%= startDate %>
-                        <% } else if (filterType === 'quarter') { %>
-                            Quý <%= startDate %>
-                        <% } else if (filterType === 'year') { %>
-                            Năm <%= startDate %>
-                        <% } else if (filterType === 'range') { %>
-                            Từ <%= formatDate(startDate) %> đến <%= formatDate(endDate) %>
-                        <% } %>
-                    <% } %>
-                </p>
-            </div>
-            <div class="col-md-4 text-end export-section">
-                <a href="/export-excel-kpi?filterType=<%= filterType %>&startDate=<%= startDate %>&endDate=<%= endDate %>" 
-                   class="btn excel-btn">
-                    <i class="bi bi-file-earmark-excel"></i> Xuất Excel
-                </a>
-            </div>
-        </div>
-
-        <!-- Filter Section -->
-        <div class="filter-section">
-            <form method="GET" action="/baocao-kpi-phong-kinh-doanh" class="row g-3" id="filterForm">
-                
-                <div class="col-md-3">
-                    <label class="form-label fw-bold">Loại báo cáo</label>
-                    <select name="loaiBaoCao" class="form-select" id="loaiBaoCaoSelect">
-                        <option value="tongHop" <%= loaiBaoCao === 'tongHop' ? 'selected' : '' %>>Tổng hợp KPI</option>
-                        <option value="baoGiaDonHang" <%= loaiBaoCao === 'baoGiaDonHang' ? 'selected' : '' %>>Báo giá & Đơn hàng</option>
-                        <option value="doanhSoTheoNV" <%= loaiBaoCao === 'doanhSoTheoNV' ? 'selected' : '' %>>Doanh số theo NV</option>
-                        <option value="donHangHuy" <%= loaiBaoCao === 'donHangHuy' ? 'selected' : '' %>>Đơn hàng hủy</option>
-                        <option value="topKhachHang" <%= loaiBaoCao === 'topKhachHang' ? 'selected' : '' %>>Top khách hàng</option>
-                        <option value="khachHangCu" <%= loaiBaoCao === 'khachHangCu' ? 'selected' : '' %>>Khách hàng cũ</option>
-                        <option value="khachHangMoi" <%= loaiBaoCao === 'khachHangMoi' ? 'selected' : '' %>>Khách hàng mới</option>
-                        <option value="khachChuyenDoi" <%= loaiBaoCao === 'khachChuyenDoi' ? 'selected' : '' %>>Khách chuyển đổi</option>
-                        <option value="donHangPheDuyet" <%= loaiBaoCao === 'donHangPheDuyet' ? 'selected' : '' %>>Đơn hàng phê duyệt</option>
-                        <option value="khachHangMoiTao" <%= loaiBaoCao === 'khachHangMoiTao' ? 'selected' : '' %>>Khách hàng mới tạo</option>
-                        <option value="khachHangDaiLyMoi" <%= loaiBaoCao === 'khachHangDaiLyMoi' ? 'selected' : '' %>>Khách đại lý mới</option>
-                        <option value="khachHangBanGiao" <%= loaiBaoCao === 'khachHangBanGiao' ? 'selected' : '' %>>Khách hàng bàn giao</option>
-                        <option value="hoaHongKD" <%= loaiBaoCao === 'hoaHongKD' ? 'selected' : '' %>>Hoa hồng KD</option>
-                        <option value="hoaHongQC" <%= loaiBaoCao === 'hoaHongQC' ? 'selected' : '' %>>Hoa hồng QC</option>
-                        <option value="baiDangBanHang" <%= loaiBaoCao === 'baiDangBanHang' ? 'selected' : '' %>>Bài đăng bán hàng</option>
-                        <option value="ketQuaChienDich" <%= loaiBaoCao === 'ketQuaChienDich' ? 'selected' : '' %>>Kết quả chiến dịch</option>
-                        <option value="chamSocKH" <%= loaiBaoCao === 'chamSocKH' ? 'selected' : '' %>>Chăm sóc KH</option>
-                        <option value="baoCaoKyThuat" <%= loaiBaoCao === 'baoCaoKyThuat' ? 'selected' : '' %>>Kỹ thuật - Thiết kế</option>
-                        <option value="thucHienCV" <%= loaiBaoCao === 'thucHienCV' ? 'selected' : '' %>>Thực hiện công việc</option>
-                        <option value="chamCong" <%= loaiBaoCao === 'chamCong' ? 'selected' : '' %>>Chấm công</option>
-                        <option value="khaoSat" <%= loaiBaoCao === 'khaoSat' ? 'selected' : '' %>>Khảo sát công trình</option>
-                        <option value="vanPhong" <%= loaiBaoCao === 'vanPhong' ? 'selected' : '' %>>Làm việc văn phòng</option>
-                    </select>
-                </div>
-                
-                <div class="col-md-2">
-                    <label class="form-label fw-bold">Thời gian</label>
-                    <select name="filterType" class="form-select" id="filterTypeSelect" onchange="updateDateInputs()">
-                        <option value="none" <%= filterType === 'none' ? 'selected' : '' %>>Tất cả thời gian</option>
-                        <option value="day" <%= filterType === 'day' ? 'selected' : '' %>>Theo ngày</option>
-                        <option value="week" <%= filterType === 'week' ? 'selected' : '' %>>Theo tuần</option>
-                        <option value="month" <%= filterType === 'month' ? 'selected' : '' %>>Theo tháng</option>
-                        <option value="quarter" <%= filterType === 'quarter' ? 'selected' : '' %>>Theo quý</option>
-                        <option value="year" <%= filterType === 'year' ? 'selected' : '' %>>Theo năm</option>
-                        <option value="range" <%= filterType === 'range' ? 'selected' : '' %>>Khoảng thời gian</option>
-                    </select>
-                </div>
-                
-                <!-- Dynamic Date Inputs -->
-                <div class="col-md-3" id="dateInput1Container" style="display: none;">
-                    <label class="form-label fw-bold" id="dateInput1Label">Ngày</label>
-                    <input type="date" name="startDate" id="dateInput1" class="form-control" 
-                           value="<%= startDate && ['day', 'week', 'range'].includes(filterType) ? startDate : '' %>">
-                </div>
-                
-                <div class="col-md-2" id="monthYearContainer" style="display: none;">
-                    <label class="form-label fw-bold">Tháng/Năm</label>
-                    <div class="date-input-group">
-                        <input type="text" id="monthYearDisplay" class="form-control" readonly 
-                               placeholder="Chọn tháng/năm" onclick="showMonthYearModal()"
-                               value="<%= filterType === 'month' && startDate ? formatMonthYear(startDate) : '' %>">
-                        <input type="hidden" name="startDate" id="monthYearValue" 
-                               value="<%= filterType === 'month' ? startDate : '' %>">
-                    </div>
-                </div>
-                
-                <div class="col-md-2" id="quarterYearContainer" style="display: none;">
-                    <label class="form-label fw-bold">Quý/Năm</label>
-                    <div class="date-input-group">
-                        <input type="text" id="quarterYearDisplay" class="form-control" readonly 
-                               placeholder="Chọn quý/năm" onclick="showQuarterYearModal()"
-                               value="<%= filterType === 'quarter' && startDate ? formatQuarterYear(startDate) : '' %>">
-                        <input type="hidden" name="startDate" id="quarterYearValue" 
-                               value="<%= filterType === 'quarter' ? startDate : '' %>">
-                    </div>
-                </div>
-                
-                <div class="col-md-2" id="yearOnlyContainer" style="display: none;">
-                    <label class="form-label fw-bold">Năm</label>
-                    <div class="date-input-group">
-                        <input type="text" id="yearOnlyDisplay" class="form-control" readonly 
-                               placeholder="Chọn năm" onclick="showYearOnlyModal()"
-                               value="<%= filterType === 'year' && startDate ? startDate : '' %>">
-                        <input type="hidden" name="startDate" id="yearOnlyValue" 
-                               value="<%= filterType === 'year' ? startDate : '' %>">
-                    </div>
-                </div>
-                
-                <div class="col-md-2" id="dateInput2Container" style="display: none;">
-                    <label class="form-label fw-bold">Đến ngày</label>
-                    <input type="date" name="endDate" id="dateInput2" class="form-control" 
-                           value="<%= endDate %>">
-                </div>
-                
-                <div class="col-md-2">
-                    <label class="form-label fw-bold">Nhân viên</label>
-                    <select id="nhanVienDropdown" name="nhanVien" class="form-select">
-                        <option value="">Tất cả nhân viên</option>
-                        <% if (nhanVienList && nhanVienList.length > 0) { %>
-                            <% nhanVienList.forEach(function(nhanVien) { %>
-                                <option value="<%= nhanVien %>"><%= nhanVien %></option>
-                            <% }); %>
-                        <% } else { %>
-                            <option disabled>Không có nhân viên nào</option>
-                        <% } %>
-                    </select>
-                </div>
-                
-                <div class="col-md-12 mt-3">
-                    <button type="submit" class="btn btn-primary me-2">
-                        <i class="bi bi-funnel"></i> Lọc dữ liệu
-                    </button>
-                    <button type="button" class="btn btn-warning" onclick="resetFilters()">
-                        <i class="bi bi-arrow-clockwise"></i> Đặt lại
-                    </button>
-                </div>
-            </form>
-        </div>
-
-        <!-- Month/Year Modal -->
-        <div class="modal fade" id="monthYearModal" tabindex="-1">
-            <div class="modal-dialog modal-sm">
-                <div class="modal-content">
-                    <div class="modal-header">
-                        <h5 class="modal-title">Chọn tháng/năm</h5>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                    </div>
-                    <div class="modal-body">
-                        <div class="mb-3">
-                            <label class="form-label">Tháng</label>
-                            <select class="form-select" id="monthSelect">
-                                <option value="01">Tháng 1</option>
-                                <option value="02">Tháng 2</option>
-                                <option value="03">Tháng 3</option>
-                                <option value="04">Tháng 4</option>
-                                <option value="05">Tháng 5</option>
-                                <option value="06">Tháng 6</option>
-                                <option value="07">Tháng 7</option>
-                                <option value="08">Tháng 8</option>
-                                <option value="09">Tháng 9</option>
-                                <option value="10">Tháng 10</option>
-                                <option value="11">Tháng 11</option>
-                                <option value="12">Tháng 12</option>
-                            </select>
-                        </div>
-                        <div class="mb-3">
-                            <label class="form-label">Năm</label>
-                            <select class="form-select" id="yearSelect">
-                                <% 
-                                    const currentYear = new Date().getFullYear();
-                                    for(let y = currentYear - 5; y <= currentYear + 5; y++) { 
-                                %>
-                                    <option value="<%= y %>" <%= y === currentYear ? 'selected' : '' %>>
-                                        <%= y %>
-                                    </option>
-                                <% } %>
-                            </select>
-                        </div>
-                    </div>
-                    <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
-                        <button type="button" class="btn btn-primary" onclick="saveMonthYear()">Chọn</button>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Quarter/Year Modal -->
-        <div class="modal fade" id="quarterYearModal" tabindex="-1">
-            <div class="modal-dialog modal-sm">
-                <div class="modal-content">
-                    <div class="modal-header">
-                        <h5 class="modal-title">Chọn quý/năm</h5>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                    </div>
-                    <div class="modal-body">
-                        <div class="mb-3">
-                            <label class="form-label">Quý</label>
-                            <select class="form-select" id="quarterSelect">
-                                <option value="1">Quý 1 (Tháng 1-3)</option>
-                                <option value="2">Quý 2 (Tháng 4-6)</option>
-                                <option value="3">Quý 3 (Tháng 7-9)</option>
-                                <option value="4">Quý 4 (Tháng 10-12)</option>
-                            </select>
-                        </div>
-                        <div class="mb-3">
-                            <label class="form-label">Năm</label>
-                            <select class="form-select" id="quarterYearSelect">
-                                <% 
-                                    for(let y = currentYear - 5; y <= currentYear + 5; y++) { 
-                                %>
-                                    <option value="<%= y %>" <%= y === currentYear ? 'selected' : '' %>>
-                                        <%= y %>
-                                    </option>
-                                <% } %>
-                            </select>
-                        </div>
-                    </div>
-                    <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
-                        <button type="button" class="btn btn-primary" onclick="saveQuarterYear()">Chọn</button>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Year Only Modal -->
-        <div class="modal fade" id="yearOnlyModal" tabindex="-1">
-            <div class="modal-dialog modal-sm">
-                <div class="modal-content">
-                    <div class="modal-header">
-                        <h5 class="modal-title">Chọn năm</h5>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                    </div>
-                    <div class="modal-body">
-                        <div class="mb-3">
-                            <label class="form-label">Năm</label>
-                            <select class="form-select" id="yearOnlySelect">
-                                <% 
-                                    for(let y = currentYear - 10; y <= currentYear + 5; y++) { 
-                                %>
-                                    <option value="<%= y %>" <%= y === currentYear ? 'selected' : '' %>>
-                                        <%= y %>
-                                    </option>
-                                <% } %>
-                            </select>
-                        </div>
-                    </div>
-                    <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
-                        <button type="button" class="btn btn-primary" onclick="saveYearOnly()">Chọn</button>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Statistics Cards -->
-        <% if (loaiBaoCao === 'tongHop') { %>
-        <div class="row mb-4">
-            <div class="col-md-3">
-                <div class="stat-card stat-card-sales">
-                    <i class="bi bi-currency-dollar fs-1 mb-2"></i>
-                    <h3><%= formatNumber(Object.values(data.baoGiaDonHang || {}).reduce((sum, item) => sum + (item.tongDoanhSo || 0), 0)) %></h3>
-                    <p class="mb-0">Tổng doanh số</p>
-                </div>
-            </div>
-            <div class="col-md-3">
-                <div class="stat-card stat-card-conversion">
-                    <i class="bi bi-percent fs-1 mb-2"></i>
-                    <h3>
-                        <% 
-                            const totalBaoGia = Object.values(data.baoGiaDonHang || {}).reduce((sum, item) => sum + (item.tongBaoGia || 0), 0);
-                            const totalDonHang = Object.values(data.baoGiaDonHang || {}).reduce((sum, item) => sum + (item.tongDonHang || 0), 0);
-                            const avgConversion = totalBaoGia > 0 ? ((totalDonHang / totalBaoGia) * 100).toFixed(1) : 0;
-                        %>
-                        <%= avgConversion %>%
-                    </h3>
-                    <p class="mb-0">Tỷ lệ chuyển đổi</p>
-                </div>
-            </div>
-            <div class="col-md-3">
-                <div class="stat-card stat-card-customer">
-                    <i class="bi bi-people fs-1 mb-2"></i>
-                    <h3><%= data.topKhachHang ? data.topKhachHang.length : 0 %></h3>
-                    <p class="mb-0">Khách hàng tiềm năng</p>
-                </div>
-            </div>
-            <div class="col-md-3">
-                <div class="stat-card stat-card-revenue">
-                    <i class="bi bi-cash-stack fs-1 mb-2"></i>
-                    <h3>
-                        <% 
-                            const totalRevenue = (data.doanhSoTheoNV || []).reduce((sum, item) => sum + (item.doanhSoThucTe || 0), 0);
-                        %>
-                        <%= formatNumber(totalRevenue) %>
-                    </h3>
-                    <p class="mb-0">Doanh số thực tế</p>
-                </div>
-            </div>
-        </div>
-        <% } %>
-
-        <!-- Report Content -->
-        <div class="card">
-            <div class="card-header d-flex justify-content-between align-items-center">
-                <h5 class="mb-0">
-                    <i class="bi bi-table"></i> <%= reportTitle %>
-                    <% if (filterType !== 'none' && startDate) { %>
-                        <small class="ms-2 text-muted">
-                            | 
-                            <% if (filterType === 'day') { %>
-                                Ngày: <%= formatDate(startDate) %>
-                            <% } else if (filterType === 'week') { %>
-                                Tuần: <%= formatDate(startDate) %>
-                            <% } else if (filterType === 'month') { %>
-                                Tháng: <%= formatMonthYear ? formatMonthYear(startDate) : startDate %>
-                            <% } else if (filterType === 'quarter') { %>
-                                <%= formatQuarterYear ? formatQuarterYear(startDate) : startDate %>
-                            <% } else if (filterType === 'year') { %>
-                                Năm: <%= startDate %>
-                            <% } else if (filterType === 'range') { %>
-                                Từ <%= formatDate(startDate) %> đến <%= formatDate(endDate) %>
-                            <% } %>
-                        </small>
-                    <% } %>
-                </h5>
-                <span class="kpi-badge <%= filterType === 'none' ? 'kpi-warning' : 'kpi-good' %>">
-                    <i class="bi bi-calendar-check"></i> 
-                    <%= filterType === 'none' ? 'Tất cả thời gian' :
-                       filterType === 'day' ? 'Theo ngày' :
-                       filterType === 'week' ? 'Theo tuần' :
-                       filterType === 'month' ? 'Theo tháng' :
-                       filterType === 'quarter' ? 'Theo quý' :
-                       filterType === 'year' ? 'Theo năm' : 'Khoảng thời gian' %>
-                </span>
-            </div>
-            <div class="card-body">
-                <!-- Báo cáo tổng hợp -->
-                <% if (loaiBaoCao === 'tongHop') { %>
-                    <% if (Object.keys(data.baoGiaDonHang || {}).length > 0) { %>
-                    <div class="row">
-                        <div class="col-md-6">
-                            <h6 class="fw-bold text-primary mb-3">
-                                <i class="bi bi-person-check"></i> Báo cáo báo giá & đơn hàng
-                            </h6>
-                            <div class="table-responsive">
-                                <table class="table table-hover">
-                                    <thead>
-                                        <tr>
-                                            <th>Nhân viên</th>
-                                            <th>Tổng báo giá</th>
-                                            <th>Tổng đơn hàng</th>
-                                            <th>Tỷ lệ chuyển đổi</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <% for (const [nv, item] of Object.entries(data.baoGiaDonHang || {})) { %>
-                                        <tr>
-                                            <td><strong><%= nv %></strong></td>
-                                            <td><span class="badge bg-info"><%= formatNumber(item.tongBaoGia || 0) %></span></td>
-                                            <td><span class="badge bg-success"><%= formatNumber(item.tongDonHang || 0) %></span></td>
-                                            <td>
-                                                <span class="<%= (item.tyLeChuyenDoi || 0) >= 30 ? 'kpi-badge kpi-good' : 
-                                                               (item.tyLeChuyenDoi || 0) >= 15 ? 'kpi-badge kpi-warning' : 
-                                                               'kpi-badge kpi-danger' %>">
-                                                    <%= (item.tyLeChuyenDoi || 0).toFixed(1) %>%
-                                                </span>
-                                            </td>
-                                        </tr>
-                                        <% } %>
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
-                        
-                        <div class="col-md-6">
-                            <h6 class="fw-bold text-primary mb-3">
-                                <i class="bi bi-graph-up"></i> Doanh số theo nhân viên
-                            </h6>
-                            <div class="table-responsive">
-                                <table class="table table-hover">
-                                    <thead>
-                                        <tr>
-                                            <th>Nhân viên</th>
-                                            <th>Doanh số thực tế</th>
-                                            <th>KPI mục tiêu</th>
-                                            <th>Tỷ lệ hoàn thành</th>
-                                            <th>Đánh giá</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <% (data.doanhSoTheoNV || []).forEach(function(item) { %>
-                                        <tr>
-                                            <td><strong><%= item.tenNhanVien %></strong></td>
-                                            <td><span class="fw-bold text-success"><%= formatNumber(item.doanhSoThucTe) %></span></td>
-                                            <td><%= formatNumber(item.kpiMucTieu) %></td>
-                                            <td>
-                                                <span class="<%= item.tyLeHoanThanh >= 100 ? 'kpi-badge kpi-good' : 
-                                                               item.tyLeHoanThanh >= 70 ? 'kpi-badge kpi-warning' : 
-                                                               'kpi-badge kpi-danger' %>">
-                                                    <%= item.tyLeHoanThanh.toFixed(1) %>%
-                                                </span>
-                                            </td>
-                                            <td>
-                                                <span class="badge <%= item.danhGia === 'Đạt' ? 'bg-success' : 
-                                                                     item.danhGia === 'Chưa đạt' ? 'bg-danger' : 
-                                                                     'bg-secondary' %>">
-                                                    <%= item.danhGia %>
-                                                </span>
-                                            </td>
-                                        </tr>
-                                        <% }); %>
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
-                    </div>
-                    <% } else { %>
-                    <div class="alert alert-info">
-                        <i class="bi bi-info-circle"></i> Không có dữ liệu để hiển thị. Vui lòng kiểm tra lại bộ lọc.
-                    </div>
-                    <% } %>
-                    
-                    <% if (data.topKhachHang && data.topKhachHang.length > 0) { %>
-                    <div class="row mt-4">
-                        <div class="col-md-12">
-                            <h6 class="fw-bold text-primary mb-3">
-                                <i class="bi bi-trophy"></i> Top 10 khách hàng doanh số cao nhất
-                            </h6>
-                            <div class="table-responsive">
-                                <table class="table table-hover">
-                                    <thead>
-                                        <tr>
-                                            <th>#</th>
-                                            <th>Khách hàng ID</th>
-                                            <th>Tên khách hàng</th>
-                                            <th>Số đơn hàng</th>
-                                            <th>Tổng doanh số KPI</th>
-                                            <th>Tổng doanh số ĐH</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <% data.topKhachHang.slice(0, 10).forEach(function(item, index) { %>
-                                        <tr>
-                                            <td><%= index + 1 %></td>
-                                            <td><code><%= item.khachHangID %></code></td>
-                                            <td><strong><%= item.tenKhach %></strong></td>
-                                            <td><span class="badge bg-info"><%= item.soDonHang %></span></td>
-                                            <td><span class="fw-bold text-success"><%= formatNumber(item.tongDoanhSo) %></span></td>
-                                            <td><%= formatNumber(item.tongThanhTien) %></td>
-                                        </tr>
-                                        <% }); %>
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
-                    </div>
-                    <% } %>
-                    
-                    <% if (data.donHangHuy && data.donHuy?.data && data.donHuy.data.length > 0) { %>
-                    <div class="row mt-4">
-                        <div class="col-md-12">
-                            <h6 class="fw-bold text-primary mb-3">
-                                <i class="bi bi-x-circle"></i> Đơn hàng hủy gần đây
-                            </h6>
-                            <div class="table-responsive">
-                                <table class="table table-hover">
-                                    <thead>
-                                        <tr>
-                                            <th>Ngày tạo</th>
-                                            <th>Nhân viên</th>
-                                            <th>Mã đơn</th>
-                                            <th>Tên khách</th>
-                                            <th>Thành tiền</th>
-                                            <th>Doanh số KPI</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <% data.donHangHuy.data.forEach(function(item) { %>
-                                        <tr class="table-danger">
-                                            <td><%= formatDate(item.ngayTao) %></td>
-                                            <td><strong><%= item.tenNhanVien %></strong></td>
-                                            <td><code><%= item.maDon %></code></td>
-                                            <td><%= item.tenKhach %></td>
-                                            <td><span class="text-danger"><%= formatNumber(item.thanhTien) %></span></td>
-                                            <td><span class="text-danger"><%= formatNumber(item.doanhSoKPI) %></span></td>
-                                        </tr>
-                                        <% }); %>
-                                    </tbody>
-                                </table>
-                            </div>
-                            <% if (data.donHangHuy.totalPages > 1) { %>
-                            <nav class="mt-3">
-                                <ul class="pagination justify-content-center">
-                                    <% for (let i = 1; i <= data.donHangHuy.totalPages; i++) { %>
-                                    <li class="page-item <%= data.donHangHuy.currentPage === i ? 'active' : '' %>">
-                                        <a class="page-link" href="?loaiBaoCao=donHangHuy&filterType=<%= filterType %>&startDate=<%= startDate %>&endDate=<%= endDate %>&page=<%= i %>">
-                                            <%= i %>
-                                        </a>
-                                    </li>
-                                    <% } %>
-                                </ul>
-                            </nav>
-                            <% } %>
-                        </div>
-                    </div>
-                    <% } %>
-                <% } else if (loaiBaoCao === 'baoGiaDonHang') { %>
-                    <!-- Báo cáo báo giá & đơn hàng -->
-                    <div class="info-box">
-                        <i class="bi bi-info-circle"></i> 
-                        Báo cáo thể hiện số lượng báo giá và đơn hàng của từng nhân viên, cùng tỷ lệ chuyển đổi.
-                    </div>
-                    <% if (Object.keys(data).length > 0) { %>
-                    <div class="table-responsive">
-                        <table class="table table-hover">
-                            <thead>
-                                <tr>
-                                    <th>Nhân viên</th>
-                                    <th>Tổng báo giá</th>
-                                    <th>Tổng đơn hàng</th>
-                                    <th>Tổng doanh số KPI</th>
-                                    <th>Tỷ lệ chuyển đổi</th>
-                                    <th>Ghi chú</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <% for (const [nv, item] of Object.entries(data)) { %>
-                                <tr>
-                                    <td><strong><%= nv %></strong></td>
-                                    <td><span class="badge bg-info"><%= formatNumber(item.tongBaoGia || 0) %></span></td>
-                                    <td><span class="badge bg-success"><%= formatNumber(item.tongDonHang || 0) %></span></td>
-                                    <td><span class="fw-bold text-success"><%= formatNumber(item.tongDoanhSo) %></span></td>
-                                    <td>
-                                        <span class="<%= (item.tyLeChuyenDoi || 0) >= 30 ? 'kpi-badge kpi-good' : 
-                                                       (item.tyLeChuyenDoi || 0) >= 15 ? 'kpi-badge kpi-warning' : 
-                                                       'kpi-badge kpi-danger' %>">
-                                            <%= (item.tyLeChuyenDoi || 0).toFixed(1) %>%
-                                        </span>
-                                    </td>
-                                    <td>
-                                        <textarea class="form-control form-control-sm" rows="1" placeholder="Nhập ghi chú..."></textarea>
-                                    </td>
-                                </tr>
-                                <% } %>
-                            </tbody>
-                        </table>
-                    </div>
-                    <% } else { %>
-                    <div class="alert alert-info">
-                        <i class="bi bi-info-circle"></i> Không có dữ liệu để hiển thị. Vui lòng kiểm tra lại bộ lọc.
-                    </div>
-                    <% } %>
-                <% } else if (loaiBaoCao === 'doanhSoTheoNV') { %>
-                    <!-- Doanh số theo nhân viên -->
-                    <div class="info-box">
-                        <i class="bi bi-info-circle"></i> 
-                        Báo cáo thể hiện doanh số thực tế so với KPI mục tiêu của từng nhân viên.
-                    </div>
-                    <% if (Array.isArray(data) && data.length > 0) { %>
-                    <div class="table-responsive">
-                        <table class="table table-hover">
-                            <thead>
-                                <tr>
-                                    <th>Nhân viên</th>
-                                    <th>Doanh số thực tế</th>
-                                    <th>KPI mục tiêu</th>
-                                    <th>Tỷ lệ hoàn thành</th>
-                                    <th>Đánh giá</th>
-                                    <th>Ghi chú</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <% data.forEach(function(item) { %>
-                                <tr>
-                                    <td><strong><%= item.tenNhanVien %></strong></td>
-                                    <td><span class="fw-bold text-success"><%= formatNumber(item.doanhSoThucTe) %></span></td>
-                                    <td><%= formatNumber(item.kpiMucTieu) %></td>
-                                    <td>
-                                        <span class="<%= item.tyLeHoanThanh >= 100 ? 'kpi-badge kpi-good' : 
-                                                       item.tyLeHoanThanh >= 70 ? 'kpi-badge kpi-warning' : 
-                                                       'kpi-badge kpi-danger' %>">
-                                            <%= item.tyLeHoanThanh.toFixed(1) %>%
-                                        </span>
-                                    </td>
-                                    <td>
-                                        <span class="badge <%= item.danhGia === 'Đạt' ? 'bg-success' : 
-                                                             item.danhGia === 'Chưa đạt' ? 'bg-danger' : 
-                                                             'bg-secondary' %>">
-                                            <%= item.danhGia %>
-                                        </span>
-                                    </td>
-                                    <td>
-                                        <textarea class="form-control form-control-sm" rows="1" placeholder="Nhập ghi chú..."></textarea>
-                                    </td>
-                                </tr>
-                                <% }); %>
-                            </tbody>
-                        </table>
-                    </div>
-                    <% } else { %>
-                    <div class="alert alert-info">
-                        <i class="bi bi-info-circle"></i> Không có dữ liệu để hiển thị. Vui lòng kiểm tra lại bộ lọc.
-                    </div>
-                    <% } %>
-                <% } else if (loaiBaoCao === 'donHangHuy') { %>
-                    <!-- Đơn hàng hủy -->
-                    <div class="info-box">
-                        <i class="bi bi-info-circle"></i> 
-                        Danh sách đơn hàng bị hủy, hiển thị thông tin khách hàng và nhân viên bán hàng.
-                    </div>
-                    <% if (data.data && data.data.length > 0) { %>
-                    <div class="table-responsive">
-                        <table class="table table-hover">
-                            <thead>
-                                <tr>
-                                    <th>Ngày tạo</th>
-                                    <th>Nhân viên</th>
-                                    <th>Mã đơn</th>
-                                    <th>Tên khách</th>
-                                    <th>Doanh số ĐH</th>
-                                    <th>Doanh số KPI</th>
-                                    <th>Ghi chú</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <% data.data.forEach(function(item) { %>
-                                <tr class="table-danger">
-                                    <td><%= formatDate(item.ngayTao) %></td>
-                                    <td><strong><%= item.tenNhanVien %></strong></td>
-                                    <td><code><%= item.maDon %></code></td>
-                                    <td><%= item.tenKhach %></td>
-                                    <td><span class="text-danger"><%= formatNumber(item.thanhTien) %></span></td>
-                                    <td><span class="text-danger"><%= formatNumber(item.doanhSoKPI) %></span></td>
-                                    <td>
-                                        <textarea class="form-control form-control-sm" rows="1" placeholder="Nhập ghi chú..."></textarea>
-                                    </td>
-                                </tr>
-                                <% }); %>
-                            </tbody>
-                        </table>
-                    </div>
-                    <% if (data.totalPages > 1) { %>
-                    <nav class="mt-3">
-                        <ul class="pagination justify-content-center">
-                            <% for (let i = 1; i <= data.totalPages; i++) { %>
-                            <li class="page-item <%= data.currentPage === i ? 'active' : '' %>">
-                                <a class="page-link" href="?loaiBaoCao=donHangHuy&filterType=<%= filterType %>&startDate=<%= startDate %>&endDate=<%= endDate %>&page=<%= i %>">
-                                    <%= i %>
-                                </a>
-                            </li>
-                            <% } %>
-                        </ul>
-                    </nav>
-                    <% } %>
-                    <div class="alert alert-warning mt-3">
-                        <i class="bi bi-exclamation-triangle"></i>
-                        <strong>Tổng cộng:</strong> <%= data.total %> đơn hàng bị hủy
-                        <% 
-                            const totalRevenueLost = data.data.reduce((sum, item) => sum + (item.doanhSoKPI || 0), 0);
-                        %>
-                        <br>Tổng doanh số bị mất: <span class="text-danger fw-bold"><%= formatNumber(totalRevenueLost) %></span>
-                    </div>
-                    <% } else { %>
-                    <div class="alert alert-info">
-                        <i class="bi bi-info-circle"></i> Không có đơn hàng hủy nào trong khoảng thời gian này.
-                    </div>
-                    <% } %>
-                <% } else if (loaiBaoCao === 'topKhachHang') { %>
-                    <!-- Top khách hàng -->
-                    <div class="info-box">
-                        <i class="bi bi-info-circle"></i> 
-                        Top 100 khách hàng có doanh số cao nhất, sắp xếp từ cao xuống thấp.
-                    </div>
-                    <% if (Array.isArray(data) && data.length > 0) { %>
-                    <div class="table-responsive">
-                        <table class="table table-hover">
-                            <thead>
-                                <tr>
-                                    <th>#</th>
-                                    <th>Khách hàng ID</th>
-                                    <th>Tên khách hàng</th>
-                                    <th>Số đơn hàng</th>
-                                    <th>Tổng doanh số KPI</th>
-                                    <th>Tổng doanh số ĐH</th>
-                                    <th>Ghi chú</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <% data.forEach(function(item, index) { %>
-                                <tr>
-                                    <td><%= index + 1 %></td>
-                                    <td><code><%= item.khachHangID %></code></td>
-                                    <td><strong><%= item.tenKhach %></strong></td>
-                                    <td><span class="badge bg-info"><%= item.soDonHang %></span></td>
-                                    <td><span class="fw-bold text-success"><%= formatNumber(item.tongDoanhSo) %></span></td>
-                                    <td><%= formatNumber(item.tongThanhTien) %></td>
-                                    <td>
-                                        <textarea class="form-control form-control-sm" rows="1" placeholder="Nhập ghi chú..."></textarea>
-                                    </td>
-                                </tr>
-                                <% }); %>
-                            </tbody>
-                        </table>
-                    </div>
-                    <% } else { %>
-                    <div class="alert alert-info">
-                        <i class="bi bi-info-circle"></i> Không có dữ liệu để hiển thị. Vui lòng kiểm tra lại bộ lọc.
-                    </div>
-                    <% } %>
-                <% } else if (loaiBaoCao === 'khachHangCu') { %>
-                    <!-- Doanh số khách hàng cũ (từ 2 đơn hàng trở lên) -->
-                    <div class="info-box">
-                        <i class="bi bi-info-circle"></i>
-                        Doanh số khách hàng cũ (khách có từ 2 đơn hàng trở lên)
-                    </div>
-                    <% if (data && data.data && data.data.length > 0) { %>
-                    <div class="table-responsive">
-                        <table class="table table-hover">
-                            <thead>
-                                <tr>
-                                    <th>#</th>
-                                    <th>Khách hàng ID</th>
-                                    <th>Tên khách hàng</th>
-                                    <th>Nhân viên bán</th>
-                                    <th>Số lượng ĐH</th>
-                                    <th>Tổng doanh số KPI</th>
-                                    <th>Tổng doanh số ĐH</th>
-                                    <th>Ghi chú</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <% data.data.forEach(function(item, index) { %>
-                                <tr>
-                                    <td><%= (data.currentPage - 1) * 10 + index + 1 %></td>
-                                    <td><code><%= item.khachHangID %></code></td>
-                                    <td><strong><%= item.tenKhach %></strong></td>
-                                    <td><%= item.tenNhanVien %></td>
-                                    <td><span class="badge bg-info"><%= item.soDonHang %></span></td>
-                                    <td><span class="fw-bold text-success"><%= formatNumber(item.tongDoanhSo) %></span></td>
-                                    <td><%= formatNumber(item.tongThanhTien) %></td>
-                                    <td>
-                                        <textarea class="form-control form-control-sm" rows="1" placeholder="Nhập ghi chú..."></textarea>
-                                    </td>
-                                </tr>
-                                <% }); %>
-                            </tbody>
-                        </table>
-                    </div>
-                    <% if (data.totalPages > 1) { %>
-                    <nav class="mt-3">
-                        <ul class="pagination justify-content-center">
-                            <% for (let i = 1; i <= data.totalPages; i++) { %>
-                            <li class="page-item <%= data.currentPage === i ? 'active' : '' %>">
-                                <a class="page-link" href="?loaiBaoCao=khachHangCu&filterType=<%= filterType %>&startDate=<%= startDate %>&endDate=<%= endDate %>&page=<%= i %>">
-                                    <%= i %>
-                                </a>
-                            </li>
-                            <% } %>
-                        </ul>
-                    </nav>
-                    <% } %>
-                    <% } else { %>
-                    <div class="alert alert-info">
-                        <i class="bi bi-info-circle"></i> Không có dữ liệu để hiển thị. Vui lòng kiểm tra lại bộ lọc.
-                    </div>
-                    <% } %>
-                <% } else if (loaiBaoCao === 'khachHangMoi') { %>
-                    <!-- Doanh số khách hàng mới (chỉ 1 đơn hàng) -->
-                    <div class="info-box">
-                        <i class="bi bi-info-circle"></i>
-                        Doanh số khách hàng mới (khách chỉ có 1 đơn hàng trong kỳ)
-                    </div>
-                    <% if (data && data.data && data.data.length > 0) { %>
-                    <div class="table-responsive">
-                        <table class="table table-hover">
-                            <thead>
-                                <tr>
-                                    <th>#</th>
-                                    <th>Khách hàng ID</th>
-                                    <th>Tên khách</th>
-                                    <th>Nhân viên</th>
-                                    <th>Số đơn</th>
-                                    <th>Tổng doanh số KPI</th>
-                                    <th>Tổng doanh số ĐH</th>
-                                    <th>Ghi chú</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <% data.data.forEach(function(item, index) { %>
-                                <tr>
-                                    <td><%= (data.currentPage - 1) * 10 + index + 1 %></td>
-                                    <td><code><%= item.khachHangID %></code></td>
-                                    <td><strong><%= item.tenKhach %></strong></td>
-                                    <td><%= item.tenNhanVien %></td>
-                                    <td><span class="badge bg-info"><%= item.soDonHang %></span></td>
-                                    <td><span class="fw-bold text-success"><%= formatNumber(item.tongDoanhSo) %></span></td>
-                                    <td><%= formatNumber(item.tongThanhTien) %></td>
-                                    <td>
-                                        <textarea class="form-control form-control-sm" rows="1" placeholder="Nhập ghi chú..."></textarea>
-                                    </td>
-                                </tr>
-                                <% }); %>
-                            </tbody>
-                        </table>
-                    </div>
-                    <% if (data.totalPages > 1) { %>
-                    <nav class="mt-3">
-                        <ul class="pagination justify-content-center">
-                            <% for (let i = 1; i <= data.totalPages; i++) { %>
-                            <li class="page-item <%= data.currentPage === i ? 'active' : '' %>">
-                                <a class="page-link" href="?loaiBaoCao=khachHangMoi&filterType=<%= filterType %>&startDate=<%= startDate %>&endDate=<%= endDate %>&page=<%= i %>">
-                                    <%= i %>
-                                </a>
-                            </li>
-                            <% } %>
-                        </ul>
-                    </nav>
-                    <% } %>
-                    <% } else { %>
-                    <div class="alert alert-info">
-                        <i class="bi bi-info-circle"></i> Không có dữ liệu để hiển thị. Vui lòng kiểm tra lại bộ lọc.
-                    </div>
-                    <% } %>
-
-                <% } else if (loaiBaoCao === 'khachHangMoiTao') { %>
-                    <!-- Khách hàng mới được tạo (nhóm theo người tạo) -->
-                    <div class="info-box">
-                        <i class="bi bi-info-circle"></i> 
-                        Khách hàng mới được tạo theo người tạo (hiển thị số lượng bên phải)
-                    </div>
-                    <% if (data && typeof data === 'object' && Object.keys(data).length > 0) { %>
-                        <% Object.entries(data).forEach(function([nguoiTao, customers]) { %>
-                            <div class="d-flex justify-content-between align-items-center mt-3 mb-2">
-                                <h6 class="mb-0"><i class="bi bi-person-circle"></i> <%= nguoiTao %></h6>
-                                <div class="text-end">
-                                    <small class="text-muted">Tổng:</small>
-                                    <span class="badge bg-primary ms-2"><%= Array.isArray(customers) ? customers.length : 0 %></span>
-                                </div>
-                            </div>
-                            <div class="table-responsive mb-3">
-                                <table class="table table-sm table-bordered">
-                                    <thead>
-                                        <tr>
-                                            <th>Khách hàng ID</th>
-                                            <th>Tên khách</th>
-                                            <th>Loại khách</th>
-                                            <th>Nguồn</th>
-                                            <th>Ngày tạo</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <% (customers || []).forEach(function(c) { %>
-                                        <tr>
-                                            <td><code><%= c.khachHangID %></code></td>
-                                            <td><strong><%= c.tenKhach %></strong></td>
-                                            <td><%= c.loaiKhach %></td>
-                                            <td><%= c.nguonKhach %></td>
-                                            <td><%= formatDate(c.ngayTao) %></td>
-                                        </tr>
-                                        <% }); %>
-                                    </tbody>
-                                </table>
-                            </div>
-                        <% }); %>
-                    <% } else { %>
-                        <div class="alert alert-info">
-                            <i class="bi bi-info-circle"></i> Không có dữ liệu để hiển thị. Vui lòng kiểm tra lại bộ lọc.
-                        </div>
-                    <% } %>
-
-                <% } else if (loaiBaoCao === 'khachHangDaiLyMoi') { %>
-                    <!-- Khách hàng đại lý mới (nhóm theo người tạo) -->
-                    <div class="info-box">
-                        <i class="bi bi-info-circle"></i> 
-                        Khách hàng đại lý mới theo người tạo (hiển thị số lượng bên phải)
-                    </div>
-                    <% if (data && typeof data === 'object' && Object.keys(data).length > 0) { %>
-                        <% Object.entries(data).forEach(function([nguoiTao, customers]) { %>
-                            <div class="d-flex justify-content-between align-items-center mt-3 mb-2">
-                                <h6 class="mb-0"><i class="bi bi-person-circle"></i> <%= nguoiTao %></h6>
-                                <div class="text-end">
-                                    <small class="text-muted">Tổng:</small>
-                                    <span class="badge bg-primary ms-2"><%= Array.isArray(customers) ? customers.length : 0 %></span>
-                                </div>
-                            </div>
-                            <div class="table-responsive mb-3">
-                                <table class="table table-sm table-bordered">
-                                    <thead>
-                                        <tr>
-                                            <th>Khách hàng ID</th>
-                                            <th>Tên khách</th>
-                                            <th>Loại đại lý</th>
-                                            <th>Nguồn</th>
-                                            <th>Ngày tạo</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <% (customers || []).forEach(function(c) { %>
-                                        <tr>
-                                            <td><code><%= c.khachHangID %></code></td>
-                                            <td><strong><%= c.tenKhach %></strong></td>
-                                            <td><%= c.loaiDaiLy || c.loaiKhach %></td>
-                                            <td><%= c.nguonKhach %></td>
-                                            <td><%= formatDate(c.ngayTao) %></td>
-                                        </tr>
-                                        <% }); %>
-                                    </tbody>
-                                </table>
-                            </div>
-                        <% }); %>
-                    <% } else { %>
-                        <div class="alert alert-info">
-                            <i class="bi bi-info-circle"></i> Không có dữ liệu để hiển thị. Vui lòng kiểm tra lại bộ lọc.
-                        </div>
-                    <% } %>
-
-                <% } else if (loaiBaoCao === 'khachHangBanGiao') { %>
-                    <!-- Khách hàng được bàn giao (nhóm theo người bàn giao) -->
-                    <div class="info-box">
-                        <i class="bi bi-info-circle"></i> 
-                        Khách hàng được bàn giao theo người bàn giao (hiển thị số lượng bên phải)
-                    </div>
-                    <% if (data && typeof data === 'object' && Object.keys(data).length > 0) { %>
-                        <% Object.entries(data).forEach(function([nguoiBanGiao, customers]) { %>
-                            <div class="d-flex justify-content-between align-items-center mt-3 mb-2">
-                                <h6 class="mb-0"><i class="bi bi-person-circle"></i> <%= nguoiBanGiao %></h6>
-                                <div class="text-end">
-                                    <small class="text-muted">Tổng:</small>
-                                    <span class="badge bg-primary ms-2"><%= Array.isArray(customers) ? customers.length : 0 %></span>
-                                </div>
-                            </div>
-                            <div class="table-responsive mb-3">
-                                <table class="table table-sm table-bordered">
-                                    <thead>
-                                        <tr>
-                                            <th>Khách hàng ID</th>
-                                            <th>Tên khách</th>
-                                            <th>Loại khách</th>
-                                            <th>Nguồn</th>
-                                            <th>Ngày bàn giao</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <% (customers || []).forEach(function(c) { %>
-                                        <tr>
-                                            <td><code><%= c.khachHangID %></code></td>
-                                            <td><strong><%= c.tenKhach %></strong></td>
-                                            <td><%= c.loaiKhach %></td>
-                                            <td><%= c.nguonKhach %></td>
-                                            <td><%= formatDate(c.ngayBanGiao || c.ngayTao || c.ngay) %></td>
-                                        </tr>
-                                        <% }); %>
-                                    </tbody>
-                                </table>
-                            </div>
-                        <% }); %>
-                    <% } else { %>
-                        <div class="alert alert-info">
-                            <i class="bi bi-info-circle"></i> Không có dữ liệu để hiển thị. Vui lòng kiểm tra lại bộ lọc.
-                        </div>
-                    <% } %>
-
-                <% } else if (loaiBaoCao === 'ketQuaChienDich') { %>
-                    <!-- Kết quả chiến dịch quảng cáo -->
-                    <div class="info-box">
-                        <i class="bi bi-info-circle"></i> 
-                        Báo cáo phân tích hiệu quả chiến dịch quảng cáo, so sánh chi phí dự kiến và thực tế.
-                    </div>
-                    <% if (Array.isArray(data) && data.length > 0) { %>
-                    <div class="table-responsive">
-                        <table class="table table-hover">
-                            <thead>
-                                <tr>
-                                    <th>Mã chiến dịch</th>
-                                    <th>Tên chiến dịch</th>
-                                    <th>Kênh chạy</th>
-                                    <th>Chi phí dự kiến</th>
-                                    <th>Chi phí thực tế</th>
-                                    <th>Số LEAD</th>
-                                    <th>Tỷ lệ tiêu thu</th>
-                                    <th>CP trung bình/LEAD</th>
-                                    <th>Đánh giá</th>
-                                    <th>Ghi chú</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <% data.forEach(function(item) { %>
-                                <tr>
-                                    <td><code><%= item.maChienDich %></code></td>
-                                    <td><strong><%= item.tenChienDich %></strong></td>
-                                    <td><span class="badge bg-secondary"><%= item.kenhChay %></span></td>
-                                    <td><%= formatNumber(item.chiPhiDuKien) %></td>
-                                    <td>
-                                        <span class="<%= item.chiPhiThucTe > item.chiPhiDuKien ? 'text-danger' : 'text-success' %>">
-                                            <%= formatNumber(item.chiPhiThucTe) %>
-                                        </span>
-                                    </td>
-                                    <td><span class="badge bg-info"><%= item.soLead %></span></td>
-                                    <td>
-                                        <span class="<%= item.tyLeTieuThu > 100 ? 'kpi-badge kpi-danger' : 
-                                                       item.tyLeTieuThu >= 80 ? 'kpi-badge kpi-good' : 
-                                                       item.tyLeTieuThu >= 50 ? 'kpi-badge kpi-warning' : 
-                                                       'kpi-badge kpi-danger' %>">
-                                            <%= item.tyLeTieuThu.toFixed(1) %>%
-                                        </span>
-                                    </td>
-                                    <td><%= formatNumber(item.chiPhiTrungBinhLead) %></td>
-                                    <td>
-                                        <span class="badge <%= item.danhGia === 'Vượt ngân sách' ? 'bg-danger' : 
-                                                             item.danhGia === 'Đạt mục tiêu' ? 'bg-success' : 
-                                                             item.danhGia === 'Cần cải thiện' ? 'bg-warning' : 
-                                                             'bg-secondary' %>">
-                                            <%= item.danhGia %>
-                                        </span>
-                                    </td>
-                                    <td>
-                                        <textarea class="form-control form-control-sm" rows="1" placeholder="Nhập ghi chú..."></textarea>
-                                    </td>
-                                </tr>
-                                <% }); %>
-                            </tbody>
-                        </table>
-                    </div>
-                    <% } else { %>
-                    <div class="alert alert-info">
-                        <i class="bi bi-info-circle"></i> Không có dữ liệu để hiển thị. Vui lòng kiểm tra lại bộ lọc.
-                    </div>
-                    <% } %>
-                <% } else if (loaiBaoCao === 'baoCaoKyThuat') { %>
-                    <!-- Báo cáo Kỹ thuật - Thiết kế -->
-                    <div class="info-box">
-                        <i class="bi bi-info-circle"></i> 
-                        Báo cáo thể hiện hiệu suất của bộ phận kỹ thuật - thiết kế, thời gian tiếp nhận và hoàn thành bản vẽ.
-                    </div>
-                    <% if (Array.isArray(data) && data.length > 0) { %>
-                    <div class="table-responsive">
-                        <table class="table table-hover">
-                            <thead>
-                                <tr>
-                                    <th>Mã đơn hàng</th>
-                                    <th>Số lần thiết kế</th>
-                                    <th>Loại bản vẽ</th>
-                                    <th>Nhân sự kỹ thuật</th>
-                                    <th>Thời gian tiếp nhận (phút)</th>
-                                    <th>Thời gian thực hiện (ngày)</th>
-                                    <th>Đánh giá tiếp nhận</th>
-                                    <th>Ghi chú</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <% data.forEach(function(item) { %>
-                                <tr>
-                                    <td><code><%= item.maDonHang %></code></td>
-                                    <td><span class="badge bg-info"><%= item.soLanThietKe %></span></td>
-                                    <td><%= item.loaiBanVe %></td>
-                                    <td><strong><%= item.nhanSuKyThuat %></strong></td>
-                                    <td>
-                                        <% if (item.thoiGianTiepNhanPhut !== null) { %>
-                                            <span class="<%= item.thoiGianTiepNhanPhut <= 30 ? 'text-success' : 'text-danger' %>">
-                                                <%= item.thoiGianTiepNhanPhut %> phút
-                                            </span>
-                                        <% } else { %>
-                                            <span class="text-muted">Không xác định</span>
-                                        <% } %>
-                                    </td>
-                                    <td>
-                                        <% if (item.thoiGianThucHienNgay !== null) { %>
-                                            <span class="<%= item.thoiGianThucHienNgay <= 3 ? 'text-success' : 
-                                                           item.thoiGianThucHienNgay <= 7 ? 'text-warning' : 
-                                                           'text-danger' %>">
-                                                <%= item.thoiGianThucHienNgay %> ngày
-                                            </span>
-                                        <% } else { %>
-                                            <span class="text-muted">Đang thực hiện</span>
-                                        <% } %>
-                                    </td>
-                                    <td>
-                                        <span class="badge <%= item.danhGiaTiepNhan === 'Đạt' ? 'bg-success' : 
-                                                             item.danhGiaTiepNhan === 'Chậm trễ' ? 'bg-danger' : 
-                                                             'bg-secondary' %>">
-                                            <%= item.danhGiaTiepNhan %>
-                                        </span>
-                                    </td>
-                                    <td>
-                                        <textarea class="form-control form-control-sm" rows="1" placeholder="Nhập ghi chú..."></textarea>
-                                    </td>
-                                </tr>
-                                <% }); %>
-                            </tbody>
-                        </table>
-                    </div>
-                    <% } else { %>
-                    <div class="alert alert-info">
-                        <i class="bi bi-info-circle"></i> Không có dữ liệu để hiển thị. Vui lòng kiểm tra lại bộ lọc.
-                    </div>
-                    <% } %>
-                <% } else if (loaiBaoCao === 'chamCong') { %>
-                    <!-- Báo cáo chấm công -->
-                    <div class="info-box">
-                        <i class="bi bi-info-circle"></i> 
-                        Báo cáo số ngày làm việc đã được duyệt và chưa được duyệt theo từng nhân sự.
-                    </div>
-                    
-                    <% if ((data.daDuyet && data.daDuyet.length > 0) || (data.chuaDuyet && data.chuaDuyet.length > 0)) { %>
-                    <% if (data.daDuyet && data.daDuyet.length > 0) { %>
-                    <h6 class="fw-bold text-success mt-4">
-                        <i class="bi bi-check-circle"></i> Đã duyệt
-                    </h6>
-                    <div class="table-responsive">
-                        <table class="table table-hover">
-                            <thead>
-                                <tr>
-                                    <th>Nhân sự</th>
-                                    <th>Bộ phận</th>
-                                    <th>Số ngày đã duyệt</th>
-                                    <th>Số ngày chưa duyệt</th>
-                                    <th>Tổng số ngày</th>
-                                    <th>Tỷ lệ duyệt</th>
-                                    <th>Ghi chú</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <% data.daDuyet.forEach(function(item) { %>
-                                <tr class="table-success">
-                                    <td><strong><%= item.tenNhanSu %></strong></td>
-                                    <td><%= item.boPhan %></td>
-                                    <td><span class="badge bg-success"><%= item.soNgayDaDuyet %></span></td>
-                                    <td><span class="badge bg-secondary"><%= item.soNgayChuaDuyet %></span></td>
-                                    <td><%= item.tongSoNgay %></td>
-                                    <td>
-                                        <span class="kpi-badge kpi-good">
-                                            <%= ((item.soNgayDaDuyet / item.tongSoNgay) * 100).toFixed(1) %>%
-                                        </span>
-                                    </td>
-                                    <td>
-                                        <textarea class="form-control form-control-sm" rows="1" placeholder="Nhập ghi chú..."></textarea>
-                                    </td>
-                                </tr>
-                                <% }); %>
-                            </tbody>
-                        </table>
-                    </div>
-                    <% } %>
-                    
-                    <% if (data.chuaDuyet && data.chuaDuyet.length > 0) { %>
-                    <h6 class="fw-bold text-danger mt-4">
-                        <i class="bi bi-x-circle"></i> Chưa duyệt
-                    </h6>
-                    <div class="table-responsive">
-                        <table class="table table-hover">
-                            <thead>
-                                <tr>
-                                    <th>Nhân sự</th>
-                                    <th>Bộ phận</th>
-                                    <th>Số ngày đã duyệt</th>
-                                    <th>Số ngày chưa duyệt</th>
-                                    <th>Tổng số ngày</th>
-                                    <th>Tỷ lệ duyệt</th>
-                                    <th>Ghi chú</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <% data.chuaDuyet.forEach(function(item) { %>
-                                <tr class="table-danger">
-                                    <td><strong><%= item.tenNhanSu %></strong></td>
-                                    <td><%= item.boPhan %></td>
-                                    <td><span class="badge bg-success"><%= item.soNgayDaDuyet %></span></td>
-                                    <td><span class="badge bg-danger"><%= item.soNgayChuaDuyet %></span></td>
-                                    <td><%= item.tongSoNgay %></td>
-                                    <td>
-                                        <span class="kpi-badge kpi-danger">
-                                            <%= ((item.soNgayDaDuyet / item.tongSoNgay) * 100).toFixed(1) %>%
-                                        </span>
-                                    </td>
-                                    <td>
-                                        <textarea class="form-control form-control-sm" rows="1" placeholder="Nhập ghi chú..."></textarea>
-                                    </td>
-                                </tr>
-                                <% }); %>
-                            </tbody>
-                        </table>
-                    </div>
-                    <% } %>
-                    <% } else { %>
-                    <div class="alert alert-info">
-                        <i class="bi bi-info-circle"></i> Không có dữ liệu để hiển thị. Vui lòng kiểm tra lại bộ lọc.
-                    </div>
-                    <% } %>
-                <% } else if (loaiBaoCao === 'chamSocKH') { %>
-                    <!-- Báo cáo Chăm sóc khách hàng -->
-                    <div class="info-box">
-                        <i class="bi bi-info-circle"></i> 
-                        Báo cáo Chăm sóc khách hàng (tổng hợp theo nhân viên và chi tiết cuộc gọi)
-                    </div>
-                    <% if (data && (Array.isArray(data.tongHop) && data.tongHop.length > 0 || Array.isArray(data.chiTiet) && data.chiTiet.length > 0)) { %>
-                        <% if (Array.isArray(data.tongHop) && data.tongHop.length > 0) { %>
-                            <h6 class="mt-2">Tổng hợp theo nhân viên</h6>
-                            <div class="table-responsive mb-3">
-                                <table class="table table-sm table-bordered">
-                                    <thead>
-                                        <tr>
-                                            <th>Nhân viên</th>
-                                            <th>Số lần chăm sóc</th>
-                                            <th>Số chuyển đổi</th>
-                                            <th>Tỷ lệ chuyển đổi</th>
-                                            <th>Đánh giá</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <% data.tongHop.forEach(function(r) { %>
-                                        <tr>
-                                            <td><strong><%= r.tenNhanVien %></strong></td>
-                                            <td><span class="badge bg-info"><%= r.soLanChamSoc %></span></td>
-                                            <td><span class="badge bg-success"><%= r.soChuyenDoiContacts %></span></td>
-                                            <td><%= (r.tyLeChuyenDoi || 0).toFixed(1) %>%</td>
-                                            <td>
-                                                <% let evalText = 'Chưa có đánh giá';
-                                                   if (r.tyLeChuyenDoi >= 50) evalText = 'Hiệu quả cao';
-                                                   else if (r.tyLeChuyenDoi >= 20) evalText = 'Trung bình';
-                                                   else if (r.tyLeChuyenDoi > 0) evalText = 'Cần cải thiện';
-                                                   else evalText = 'Chưa chuyển đổi';
-                                                %>
-                                                <span class="badge <%= evalText === 'Hiệu quả cao' ? 'bg-success' : evalText === 'Trung bình' ? 'bg-warning' : 'bg-secondary' %>"><%= evalText %></span>
-                                            </td>
-                                        </tr>
-                                        <% }); %>
-                                    </tbody>
-                                </table>
-                            </div>
-                        <% } %>
-
-                        <% if (Array.isArray(data.chiTiet) && data.chiTiet.length > 0) { %>
-                            <h6 class="mt-3">Chi tiết chăm sóc</h6>
-                            <div class="alert alert-light small">Khung thời gian kiểm tra chuyển đổi: <strong>30 ngày</strong> kể từ "Ngày chăm sóc". Nếu trong 30 ngày tiếp theo khách phát sinh bản ghi có <em>trạng thái</em> là "Báo giá" hoặc "Đơn hàng" sẽ được tính là chuyển đổi; nếu có cả hai, lấy sự kiện sớm nhất (ưu tiên "Đơn hàng" khi xuất hiện).</div>
-                            <div class="table-responsive">
-                                <table class="table table-hover">
-                                    <thead>
-                                        <tr>
-                                            <th>Ngày chăm sóc</th>
-                                            <th>Nhân viên</th>
-                                            <th>Khách hàng ID</th>
-                                            <th>Tên khách</th>
-                                            <th>Hình thức</th>
-                                            <th>Kết quả</th>
-                                            <th>Nội dung chăm sóc</th>
-                                            <th>Ngày hẹn tiếp theo</th>
-                                            <th>Chuyển đổi</th>
-                                            <th>Loại kết quả</th>
-                                            <th>Ngày kết quả</th>
-                                            <th>Đánh giá chăm sóc</th>
-                                            <th>Ghi chú</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <% data.chiTiet.forEach(function(item) { %>
-                                        <tr>
-                                            <td><%= item.ngayChamSoc %></td>
-                                            <td><strong><%= item.tenNhanVien %></strong></td>
-                                            <td><code><%= item.khachHangID %></code></td>
-                                            <td><%= item.tenKhach %></td>
-                                            <td><%= item.hinhThuc %></td>
-                                            <td><%= item.ketQua %></td>
-                                            <td><%= item.noiDungTiep %></td>
-                                            <td><%= item.ngayHenTiep %></td>
-                                            <td>
-                                                <% if (item.hadOrder) { %>
-                                                    <span class="badge bg-success">Yes</span>
-                                                <% } else if (item.hadQuote) { %>
-                                                    <span class="badge bg-info">Yes</span>
-                                                <% } else { %>
-                                                    <span class="badge bg-secondary">No</span>
-                                                <% } %>
-                                            </td>
-                                            <td><%= item.outcomeType || '-' %></td>
-                                            <td><%= item.outcomeDate ? item.outcomeDate : '-' %></td>
-                                            <td>
-                                                <% let evalText = '';
-                                                   if (item.hadOrder) evalText = 'Xuất đơn - Hiệu quả';
-                                                   else if (item.hadQuote) evalText = 'Đạt báo giá';
-                                                   else if (item.daysToOutcome !== null && item.daysToOutcome <= 7) evalText = 'Tiếp cận nhanh - Chưa chuyển đổi';
-                                                   else evalText = 'Cần cải thiện';
-                                                %>
-                                                <span class="badge <%= item.hadOrder ? 'bg-success' : item.hadQuote ? 'bg-info' : 'bg-warning' %>"><%= evalText %></span>
-                                            </td>
-                                            <td>
-                                                <textarea class="form-control form-control-sm" rows="1" placeholder="Nhập ghi chú..."></textarea>
-                                            </td>
-                                        </tr>
-                                        <% }); %>
-                                    </tbody>
-                                </table>
-                            </div>
-                        <% } %>
-                    <% } else { %>
-                        <div class="alert alert-info">
-                            <i class="bi bi-info-circle"></i> Không có dữ liệu chăm sóc khách hàng trong khoảng thời gian này.
-                        </div>
-                    <% } %>
-
-                <% } else { %>
-                    <!-- Các báo cáo khác -->
-                    <div class="info-box">
-                        <i class="bi bi-info-circle"></i> 
-                        Báo cáo dạng bảng với đầy đủ thông tin và cột ghi chú cho quản lý.
-                    </div>
-                    <div class="table-responsive">
-                        <% if (Array.isArray(data) && data.length > 0) { %>
-                        <table class="table table-hover">
-                            <thead>
-                                <tr>
-                                    <% if (data.length > 0) { 
-                                        const sample = data[0];
-                                        Object.keys(sample).forEach(function(key) { %>
-                                            <% if (key !== 'danhSachCongTrinh' && key !== 'danhSachCongViec') { %>
-                                            <th><%= key.replace(/([A-Z])/g, ' $1').replace(/^./, function(str){ return str.toUpperCase(); }) %></th>
-                                            <% } %>
-                                        <% }); %>
-                                    <% } %>
-                                    <th>Ghi chú</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <% data.forEach(function(item) { %>
-                                <tr>
-                                    <% Object.keys(item).forEach(function(key) { 
-                                        if (key !== 'danhSachCongTrinh' && key !== 'danhSachCongViec') {
-                                            const value = item[key];
-                                            let displayValue = value;
-                                            
-                                            if (typeof value === 'number') {
-                                                if (key.toLowerCase().includes('tyle') || key.toLowerCase().includes('percent')) {
-                                                    displayValue = value.toFixed(1) + '%';
-                                                } else if (key.toLowerCase().includes('doanhso') || key.toLowerCase().includes('tien')) {
-                                                    displayValue = formatNumber(value);
-                                                } else {
-                                                    displayValue = formatNumber(value);
-                                                }
-                                            }
-                                    %>
-                                    <td><%= displayValue %></td>
-                                    <% } }); %>
-                                    <td>
-                                        <textarea class="form-control form-control-sm" rows="1" placeholder="Nhập ghi chú..."></textarea>
-                                    </td>
-                                </tr>
-                                <% }); %>
-                            </tbody>
-                        </table>
-                        <% } else if (typeof data === 'object' && Object.keys(data).length > 0) { %>
-                        <p class="text-muted">Dữ liệu được nhóm theo từng nhân viên/phòng ban.</p>
-                        <% for (const [key, value] of Object.entries(data)) { %>
-                        <h6 class="mt-3 mb-2 fw-bold text-primary"><%= key %></h6>
-                        <div class="table-responsive mb-4">
-                            <% if (Array.isArray(value) && value.length > 0) { %>
-                            <table class="table table-sm table-bordered">
-                                <thead>
-                                    <tr>
-                                        <% const sample = value[0];
-                                           Object.keys(sample).forEach(function(col) { %>
-                                            <th><%= col %></th>
-                                        <% }); %>
-                                        <th>Ghi chú</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    <% value.forEach(function(item) { %>
-                                    <tr>
-                                        <% Object.values(item).forEach(function(val) { %>
-                                        <td><%= val %></td>
-                                        <% }); %>
-                                        <td>
-                                            <textarea class="form-control form-control-sm" rows="1" placeholder="Nhập ghi chú..."></textarea>
-                                        </td>
-                                    </tr>
-                                    <% }); %>
-                                </tbody>
-                            </table>
-                            <% } %>
-                        </div>
-                        <% } %>
-                        <% } else { %>
-                        <div class="alert alert-info">
-                            <i class="bi bi-info-circle"></i> Không có dữ liệu để hiển thị cho báo cáo này. Vui lòng kiểm tra lại bộ lọc.
-                        </div>
-                        <% } %>
-                    </div>
-                <% } %>
-            </div>
-            
-            <div class="card-footer">
-                <div class="row">
-                    <div class="col-md-6">
-                        <small class="text-muted">
-                            <i class="bi bi-clock-history"></i> Cập nhật lần cuối: <%= new Date().toLocaleString('vi-VN') %>
-                        </small>
-                    </div>
-                    <div class="col-md-6 text-end">
-                        <button class="btn btn-success btn-sm" onclick="saveAllNotes()">
-                            <i class="bi bi-save"></i> Lưu tất cả ghi chú
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </div>
-        
-        <!-- Quick Links -->
-        <div class="row mt-4">
-            <div class="col-md-12">
-                <h5 class="mb-3"><i class="bi bi-link-45deg"></i> Truy cập nhanh</h5>
-                <div class="d-flex flex-wrap gap-2">
-                    <a href="?loaiBaoCao=baoGiaDonHang&filterType=<%= filterType %>&startDate=<%= startDate %>&endDate=<%= endDate %>" class="btn btn-outline-primary btn-sm">
-                        Báo giá & Đơn hàng
-                    </a>
-                    <a href="?loaiBaoCao=doanhSoTheoNV&filterType=<%= filterType %>&startDate=<%= startDate %>&endDate=<%= endDate %>" class="btn btn-outline-primary btn-sm">
-                        Doanh số
-                    </a>
-                    <a href="?loaiBaoCao=donHangHuy&filterType=<%= filterType %>&startDate=<%= startDate %>&endDate=<%= endDate %>" class="btn btn-outline-danger btn-sm">
-                        Đơn hàng hủy
-                    </a>
-                    <a href="?loaiBaoCao=topKhachHang&filterType=<%= filterType %>&startDate=<%= startDate %>&endDate=<%= endDate %>" class="btn btn-outline-success btn-sm">
-                        Top KH
-                    </a>
-                    <a href="?loaiBaoCao=ketQuaChienDich&filterType=<%= filterType %>&startDate=<%= startDate %>&endDate=<%= endDate %>" class="btn btn-outline-warning btn-sm">
-                        Chiến dịch QC
-                    </a>
-                    <a href="?loaiBaoCao=baoCaoKyThuat&filterType=<%= filterType %>&startDate=<%= startDate %>&endDate=<%= endDate %>" class="btn btn-outline-info btn-sm">
-                        Kỹ thuật
-                    </a>
-                    <a href="/bien-ban-cuoc-hop" class="btn btn-outline-dark btn-sm">
-                        <i class="bi bi-journal-text"></i> Biên bản họp
-                    </a>
-                </div>
-            </div>
-        </div>
+<!-- Tiêu đề -->
+<div class="topbar py-3">
+  <div class="container-fluid px-4 d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <div>
+      <h1><i class="bi bi-bullseye"></i> Báo cáo KPI phòng kinh doanh · <%= P.label %></h1>
+      <div class="sub">
+        <%= scope %>
+        <% if (P.inProgress) { %> · Kỳ đang chạy: đã qua <%= P.elapsedDays %>/<%= P.totalDays %> ngày (tính đến <%= fmt.date(P.elapsedEnd) %>), điểm KPI tính theo dự báo cuối kỳ<% } %>
+        · Dữ liệu lúc <%= m.loadedAt.toLocaleTimeString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit' }) %>
+      </div>
     </div>
+    <div class="d-flex gap-2">
+      <a class="btn btn-outline-light btn-sm" href="/baocaokinhdoanh?<%= bckdQs %>" title="Doanh số, khách hàng, báo giá, công nợ"><i class="bi bi-graph-up-arrow"></i> Báo cáo kinh doanh</a>
+      <a class="btn btn-success btn-sm" href="/export-excel-kpi?<%= qs() %>"><i class="bi bi-file-earmark-excel"></i> Xuất Excel</a>
+      <button class="btn btn-light btn-sm" onclick="window.print()"><i class="bi bi-printer"></i> In</button>
+    </div>
+  </div>
+</div>
 
-    <!-- Footer -->
-    <footer class="mt-5 py-3 bg-white border-top">
-        <div class="container text-center">
-            <p class="mb-0 text-muted">
-                <i class="bi bi-c-circle"></i> Hệ thống KPI Phòng Kinh Doanh. 
-                Phiên bản 1.2 | <span class="text-primary">Phát triển bởi TIẾN ĐẸP TRAI 12052026</span>
-            </p>
+<!-- Bộ lọc: một hàng, áp dụng cho toàn bộ báo cáo -->
+<div class="filters py-2">
+  <div class="container-fluid px-4">
+    <form method="GET" class="d-flex flex-wrap gap-2 align-items-center" id="filterForm">
+      <select name="ky" class="form-select form-select-sm w-auto" id="ky">
+        <option value="thang" <%= m.filters.ky === 'thang' ? 'selected' : '' %>>Theo tháng</option>
+        <option value="quy" <%= m.filters.ky === 'quy' ? 'selected' : '' %>>Theo quý</option>
+        <option value="nam" <%= m.filters.ky === 'nam' ? 'selected' : '' %>>Theo năm</option>
+      </select>
+      <select name="thang" class="form-select form-select-sm w-auto" id="selThang" <%= m.filters.ky !== 'thang' ? 'hidden' : '' %>>
+        <% for (let i = 1; i <= 12; i++) { %><option value="<%= i %>" <%= +m.filters.thang === i ? 'selected' : '' %>>Tháng <%= i %></option><% } %>
+      </select>
+      <select name="quy" class="form-select form-select-sm w-auto" id="selQuy" <%= m.filters.ky !== 'quy' ? 'hidden' : '' %>>
+        <% for (let i = 1; i <= 4; i++) { %><option value="<%= i %>" <%= +m.filters.quy === i ? 'selected' : '' %>>Quý <%= i %></option><% } %>
+      </select>
+      <select name="nam" class="form-select form-select-sm w-auto">
+        <% for (let y = m.today.getFullYear(); y >= m.today.getFullYear() - 4; y--) { %><option value="<%= y %>" <%= +m.filters.nam === y ? 'selected' : '' %>>Năm <%= y %></option><% } %>
+      </select>
+      <select name="nv" class="form-select form-select-sm w-auto" style="max-width:260px">
+        <option value="">Tất cả nhân viên</option>
+        <% m.nhanVienList.forEach(nv => { %><option value="<%= nv.key %>" <%= m.filters.nv === nv.key ? 'selected' : '' %>><%= nv.label %></option><% }) %>
+      </select>
+      <button class="btn btn-primary btn-sm" type="submit"><i class="bi bi-funnel"></i> Xem báo cáo</button>
+      <a class="btn btn-outline-secondary btn-sm" href="?<%= qs({ refresh: 1 }) %>" title="Đọc lại dữ liệu mới nhất từ Google Sheets"><i class="bi bi-arrow-clockwise"></i> Làm mới dữ liệu</a>
+    </form>
+    <nav class="secnav d-flex flex-wrap gap-1 mt-2">
+      <a href="#tong-quan">Tổng quan</a><a href="#nhan-dinh">Nhận định & đề xuất</a><a href="#xep-hang">Xếp hạng KPI</a>
+      <a href="#chi-tieu">Chỉ tiêu chi tiết</a><a href="#hoat-dong">Hoạt động → kết quả</a><a href="#cham-soc">Chăm sóc & khách mới</a>
+      <a href="#marketing">Marketing</a><a href="#hoa-hong">Hoa hồng</a><a href="#cong-viec">Công việc</a>
+      <a href="#ky-thuat">Hỗ trợ kỹ thuật</a><a href="#cham-cong">Chấm công</a><a href="#dinh-nghia">Cách tính</a>
+    </nav>
+  </div>
+</div>
+
+<div class="container-fluid px-4 pb-5">
+
+<!-- ===================== TỔNG QUAN ===================== -->
+<section id="tong-quan">
+  <div class="sec-title"><h2>Tổng quan</h2><span class="role">TGĐ</span><span class="role">TP Kinh doanh</span>
+    <span class="hint">So sánh với <%= P.prev.label.toLowerCase() %><%= lfl %></span></div>
+  <div class="row g-3">
+    <div class="col-xl-4 col-lg-6">
+      <div class="card-x">
+        <% if (O.target > 0) { %>
+          <div class="tile-label">Hoàn thành KPI doanh số<%= P.inProgress ? ' (đến hôm nay)' : '' %></div>
+          <div class="hero"><%= pctv(O.kpiPct) %></div>
+          <div class="tile-sub"><strong><%= fmt.short(O.revenue) %></strong> / mục tiêu <strong><%= fmt.short(O.target) %></strong>
+            <% if (P.inProgress) { %> · dự báo cuối kỳ <strong><%= pctv(O.forecastPct) %></strong><% } %></div>
+          <%- meter(O.kpiPct, P.inProgress ? O.forecastPct : O.kpiPct, timeShare) %>
+          <% if (P.inProgress) { %><div class="tile-sub">Vạch đen = thời gian đã qua (<%= pctv(P.timeShare) %>). <% if (O.neededPerDay > 0) { %>Cần <strong><%= fmt.short(O.neededPerDay) %>/ngày</strong> trong <%= O.remainingDays %> ngày còn lại.<% } %></div><% } %>
+        <% } else { %>
+          <div class="tile-label">Doanh số KPI</div>
+          <div class="hero"><%= fmt.short(O.revenue) %></div>
+          <div class="tile-sub">Chưa có mục tiêu doanh số trong KPI_CHI_TIEU cho phạm vi này.</div>
+        <% } %>
+        <div class="mt-2"><%- delta(O.deltaPrev, true, 'doanh số ' + vsPrev) %></div>
+        <div class="tile-sub"><%= O.soDon %> đơn ghi nhận doanh số</div>
+      </div>
+    </div>
+    <div class="col-xl-8 col-lg-6">
+      <div class="row g-3">
+        <div class="col-md-3 col-6"><div class="card-x">
+          <div class="tile-label">Điểm KPI bình quân</div>
+          <div class="tile-value"><%= pctv(O.avgScore) %></div>
+          <% const G = O.grades, gT = G.dat + G.ganDat + G.chuaDat + G.khongDat + G.none; %>
+          <% if (gT > 0) { %>
+          <div class="seg" role="img" aria-label="Đạt <%= G.dat %>, gần đạt <%= G.ganDat %>, chưa đạt <%= G.chuaDat %>, không đạt <%= G.khongDat %>, chưa giao <%= G.none %>">
+            <% [['dat','var(--good)'],['ganDat','var(--warning)'],['chuaDat','var(--serious)'],['khongDat','var(--critical)'],['none','var(--muted-series)']].forEach(([k, c]) => { if (G[k]) { %><div style="flex:<%= G[k] %>;background:<%= c %>"></div><% } }) %>
+          </div>
+          <div class="tile-sub"><i class="bi bi-check-circle-fill" style="color:var(--good)"></i> Đạt <%= G.dat %> · <i class="bi bi-exclamation-circle-fill" style="color:#d28e05"></i> Gần <%= G.ganDat %> · <i class="bi bi-exclamation-triangle-fill" style="color:var(--serious)"></i> Chưa <%= G.chuaDat %> · <i class="bi bi-x-octagon-fill" style="color:var(--critical)"></i> Không <%= G.khongDat %><% if (G.none) { %> · chưa giao <%= G.none %><% } %></div>
+          <% } %>
+        </div></div>
+        <div class="col-md-3 col-6"><div class="card-x">
+          <div class="tile-label">Tỷ lệ chốt báo giá</div><div class="tile-value"><%= pctv(O.tyLeChot) %></div>
+          <div class="tile-sub"><%= O.baoGia %> báo giá + đơn tạo trong kỳ</div>
+          <div class="tile-sub">Kỳ trước <%= pctv(O.tyLeChotPrev) %></div>
+        </div></div>
+        <div class="col-md-3 col-6"><div class="card-x">
+          <div class="tile-label">Lượt chăm sóc khách</div><div class="tile-value"><%= fmt.num(O.chamSoc) %></div>
+          <div><%- delta(chg(O.chamSoc, O.chamSocPrev), true, '') %></div>
+          <div class="tile-sub"><%= pctv(O.tyLeChamSocRa) %> ra báo giá/đơn trong <%= m.constants.CARE_WINDOW_DAYS %> ngày</div>
+        </div></div>
+        <div class="col-md-3 col-6"><div class="card-x">
+          <div class="tile-label">Khách hàng mới</div><div class="tile-value"><%= O.khTao %> <span class="muted" style="font-size:.9rem">tạo</span></div>
+          <div class="tile-sub"><strong><%= O.khMoiMua %></strong> khách mới phát sinh đơn (kỳ trước <%= O.khMoiMuaPrev %>)</div>
+          <div><%- delta(chg(O.khTao, O.khTaoPrev), true, 'khách tạo') %></div>
+        </div></div>
+        <div class="col-md-3 col-6"><div class="card-x">
+          <div class="tile-label">Lead quảng cáo</div><div class="tile-value"><%= fmt.num(O.lead) %></div>
+          <div><%- delta(chg(O.lead, O.leadPrev), true, '') %></div>
+          <div class="tile-sub"><%= fmt.short(O.adSpend) %> · <%= isNum(O.cpl) ? fmt.short(O.cpl) + '/lead' : 'chưa có chi phí/lead' %></div>
+        </div></div>
+        <div class="col-md-3 col-6"><div class="card-x">
+          <div class="tile-label">Chi phí bán hàng / doanh số</div><div class="tile-value"><%= pctv(O.costRate, 1) %></div>
+          <div class="tile-sub">HH KD <%= fmt.short(O.hoaHong) %> · HH QC <%= fmt.short(O.hoaHongQC) %> · QC <%= fmt.short(O.adSpend) %></div>
+          <div class="tile-sub">Kỳ trước <%= pctv(O.costRatePrev, 1) %></div>
+        </div></div>
+        <div class="col-md-3 col-6"><div class="card-x">
+          <div class="tile-label">Lịch hẹn chăm sóc quá hạn</div>
+          <div class="tile-value" <%- O.henQuaHan ? 'style="color:#b42324"' : '' %>><%= O.henQuaHan %></div>
+          <div class="tile-sub">Tại hôm nay · <%= O.henSapToi %> hẹn trong 7 ngày tới</div>
+        </div></div>
+        <div class="col-md-3 col-6"><div class="card-x">
+          <div class="tile-label">Việc được giao</div><div class="tile-value"><%= pctv(O.tyLeViec) %></div>
+          <div class="tile-sub">đầu việc hoàn thành · <%= O.viec %> việc giao trong kỳ</div>
+          <div class="tile-sub"><%= m.tasks.open.length %> việc đang mở</div>
+        </div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== NHẬN ĐỊNH ===================== -->
+<section id="nhan-dinh">
+  <div class="sec-title"><h2>Nhận định & đề xuất</h2><span class="hint">Tự động rút ra từ số liệu, xếp theo mức độ cần xử lý</span></div>
+  <div class="row g-2">
+    <% if (!m.insights.length) { %><div class="col-12"><div class="empty">Không có điểm bất thường.</div></div><% } %>
+    <% m.insights.forEach(it => { %>
+      <div class="col-xl-6">
+        <div class="insight <%= it.level %>">
+          <div class="d-flex justify-content-between gap-2">
+            <span class="lv"><i class="bi <%= LV[it.level][0] %>"></i> <%= LV[it.level][1] %></span>
+            <span><% it.audience.forEach(a => { %><span class="role"><%= a %></span><% }) %></span>
+          </div>
+          <div class="ttl mt-1"><%= it.title %></div>
+          <div class="muted" style="font-size:.85rem"><%= it.detail %></div>
+          <% if (it.action) { %><div class="act"><i class="bi bi-arrow-right-circle"></i> <strong>Đề xuất:</strong> <%= it.action %></div><% } %>
         </div>
-    </footer>
+      </div>
+    <% }) %>
+  </div>
+</section>
 
-    <!-- Scripts -->
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-    <script src="https://cdn.datatables.net/1.11.5/js/jquery.dataTables.min.js"></script>
-    <script src="https://cdn.datatables.net/1.11.5/js/dataTables.bootstrap5.min.js"></script>
-    <script>
-        // Khởi tạo DataTable
-        $(document).ready(function() {
-            $('table').DataTable({
-                pageLength: 10,
-                language: {
-                    url: '//cdn.datatables.net/plug-ins/1.11.5/i18n/vi.json'
-                },
-                dom: '<"row"<"col-md-6"l><"col-md-6"f>>rt<"row"<"col-md-6"i><"col-md-6"p>>'
-            });
-            
-            // Khởi tạo date inputs
-            updateDateInputs();
-        });
-        
-        // Cập nhật date inputs dựa trên filterType
-        function updateDateInputs() {
-            const filterType = document.getElementById('filterTypeSelect').value;
-            
-            // Ẩn tất cả các container trước
-            document.getElementById('dateInput1Container').style.display = 'none';
-            document.getElementById('dateInput2Container').style.display = 'none';
-            document.getElementById('monthYearContainer').style.display = 'none';
-            document.getElementById('quarterYearContainer').style.display = 'none';
-            document.getElementById('yearOnlyContainer').style.display = 'none';
-            
-            switch(filterType) {
-                case 'none':
-                    // Không hiển thị gì cả
-                    break;
-                    
-                case 'day':
-                    document.getElementById('dateInput1Container').style.display = 'block';
-                    document.getElementById('dateInput1Label').textContent = 'Ngày';
-                    break;
-                    
-                case 'week':
-                    document.getElementById('dateInput1Container').style.display = 'block';
-                    document.getElementById('dateInput1Label').textContent = 'Tuần bắt đầu';
-                    break;
-                    
-                case 'month':
-                    document.getElementById('monthYearContainer').style.display = 'block';
-                    break;
-                    
-                case 'quarter':
-                    document.getElementById('quarterYearContainer').style.display = 'block';
-                    break;
-                    
-                case 'year':
-                    document.getElementById('yearOnlyContainer').style.display = 'block';
-                    break;
-                    
-                case 'range':
-                    document.getElementById('dateInput1Container').style.display = 'block';
-                    document.getElementById('dateInput1Label').textContent = 'Từ ngày';
-                    document.getElementById('dateInput2Container').style.display = 'block';
-                    break;
-            }
-        }
-        
-        // Hiển thị modal chọn tháng/năm
-        function showMonthYearModal() {
-            // Set giá trị hiện tại nếu có - lấy từ hidden input (client-side)
-            const monthYearVal = document.getElementById('monthYearValue')?.value;
-            if (monthYearVal) {
-                const monthParts = monthYearVal.split('-');
-                if (monthParts.length === 2) {
-                    $('#monthSelect').val(monthParts[1]);
-                    $('#yearSelect').val(monthParts[0]);
-                }
-            } else {
-                // Set mặc định là tháng và năm hiện tại
-                const now = new Date();
-                $('#monthSelect').val(('0' + (now.getMonth() + 1)).slice(-2));
-                $('#yearSelect').val(now.getFullYear());
-            }
-            // Đảm bảo filterType được cập nhật
-            const filterSelect = document.getElementById('filterTypeSelect');
-            if (filterSelect) {
-                filterSelect.value = 'month';
-                if (typeof updateDateInputs === 'function') updateDateInputs();
-            }
-            $('#monthYearModal').modal('show');
-        }
-        
-        // Hiển thị modal chọn quý/năm
-        function showQuarterYearModal() {
-            // Lấy giá trị hiện tại từ hidden input (client-side)
-            const quarterYearVal = document.getElementById('quarterYearValue')?.value;
-            if (quarterYearVal) {
-                const quarterParts = quarterYearVal.split('-');
-                if (quarterParts.length === 2) {
-                    $('#quarterSelect').val(quarterParts[0]);
-                    $('#quarterYearSelect').val(quarterParts[1]);
-                }
-            } else {
-                // Set mặc định là quý và năm hiện tại
-                const now = new Date();
-                const currentQuarter = Math.floor((now.getMonth() + 3) / 3);
-                $('#quarterSelect').val(currentQuarter);
-                $('#quarterYearSelect').val(now.getFullYear());
-            }
-            // Đảm bảo filterType được cập nhật
-            const filterSelectQ = document.getElementById('filterTypeSelect');
-            if (filterSelectQ) {
-                filterSelectQ.value = 'quarter';
-                if (typeof updateDateInputs === 'function') updateDateInputs();
-            }
-            $('#quarterYearModal').modal('show');
-        }
-        
-        // Hiển thị modal chọn năm
-        function showYearOnlyModal() {
-            // Lấy giá trị hiện tại từ hidden input (client-side)
-            const yearOnlyVal = document.getElementById('yearOnlyValue')?.value;
-            if (yearOnlyVal) {
-                $('#yearOnlySelect').val(yearOnlyVal);
-            } else {
-                // Set mặc định là năm hiện tại
-                const now = new Date();
-                $('#yearOnlySelect').val(now.getFullYear());
-            }
-            // Đảm bảo filterType được cập nhật
-            const filterSelectY = document.getElementById('filterTypeSelect');
-            if (filterSelectY) {
-                filterSelectY.value = 'year';
-                if (typeof updateDateInputs === 'function') updateDateInputs();
-            }
-            $('#yearOnlyModal').modal('show');
-        }
-        
-        // Lưu tháng/năm
-        function saveMonthYear() {
-            const month = $('#monthSelect').val();
-            const year = $('#yearSelect').val();
-            
-            // Format: YYYY-MM
-            const monthYearValue = `${year}-${month}`;
-            const displayValue = `Tháng ${month}/${year}`;
-            
-            document.getElementById('monthYearDisplay').value = displayValue;
-            document.getElementById('monthYearValue').value = monthYearValue;
-            
-            $('#monthYearModal').modal('hide');
-        }
-        
-        // Lưu quý/năm
-        function saveQuarterYear() {
-            const quarter = $('#quarterSelect').val();
-            const year = $('#quarterYearSelect').val();
-            
-            // Format: Q-YYYY (ví dụ: 1-2024)
-            const quarterYearValue = `${quarter}-${year}`;
-            const displayValue = `Quý ${quarter}/${year}`;
-            
-            document.getElementById('quarterYearDisplay').value = displayValue;
-            document.getElementById('quarterYearValue').value = quarterYearValue;
-            
-            $('#quarterYearModal').modal('hide');
-        }
-        
-        // Lưu năm
-        function saveYearOnly() {
-            const year = $('#yearOnlySelect').val();
-            
-            document.getElementById('yearOnlyDisplay').value = `Năm ${year}`;
-            document.getElementById('yearOnlyValue').value = year;
-            
-            $('#yearOnlyModal').modal('hide');
-        }
-        
-        // Reset filters
-        function resetFilters() {
-            window.location.href = '/baocao-kpi-phong-kinh-doanh';
-        }
-        
-        // Lưu tất cả ghi chú
-        function saveAllNotes() {
-            const noteTextareas = document.querySelectorAll('textarea[placeholder*="ghi chú"]');
-            const notes = [];
-            
-            noteTextareas.forEach((textarea, index) => {
-                if (textarea.value.trim()) {
-                    notes.push({
-                        index: index,
-                        value: textarea.value.trim()
-                    });
-                }
-            });
-            
-            if (notes.length > 0) {
-                // Gửi API lưu ghi chú
-                alert(`Đã lưu ${notes.length} ghi chú thành công!`);
-                
-                // Reset textareas
-                noteTextareas.forEach(textarea => {
-                    textarea.value = '';
-                });
-            } else {
-                alert('Không có ghi chú nào để lưu!');
-            }
-        }
+<!-- ===================== XẾP HẠNG ===================== -->
+<section id="xep-hang">
+  <div class="sec-title"><h2>Bảng xếp hạng KPI nhân viên</h2><span class="role">TGĐ</span><span class="role">TP Kinh doanh</span><span class="role">NVKD</span>
+    <span class="hint">Điểm = bình quân có trọng số % hoàn thành các chỉ tiêu (mỗi chỉ tiêu tối đa <%= pctv(m.constants.KPI_CAP) %>)<%= P.inProgress ? '; kỳ đang chạy nên tính theo dự báo cuối kỳ' : '' %></span></div>
+  <% const scored = m.rows.filter(r => r.score !== null); %>
+  <% if (scored.length > 1) { %>
+  <div class="card-x mb-3">
+    <div class="d-flex justify-content-between flex-wrap gap-2">
+      <div class="tile-label">Điểm KPI theo nhân viên</div>
+      <div class="legend mb-0"><span><span class="sw" style="background:var(--s1)"></span>Điểm KPI</span><span><span class="ln dash" style="border-color:var(--ink)"></span>Mốc 100%</span></div>
+    </div>
+    <div class="chart-box" style="height:<%= Math.max(160, scored.length * 30 + 40) %>px"><canvas id="chScore" aria-label="Biểu đồ điểm KPI theo nhân viên"></canvas></div>
+  </div>
+  <% } %>
+  <div class="card-x">
+    <% if (!m.rows.length) { %><div class="empty">Không có nhân viên trong phạm vi lọc.</div><% } else { %>
+    <div class="tbl-wrap">
+      <table class="t">
+        <thead><tr>
+          <th>#</th><th>Nhân viên</th><th style="min-width:130px">Điểm KPI</th><th>Xếp loại</th>
+          <th style="min-width:150px">Doanh số / mục tiêu</th><th class="n">Đơn</th><th class="n">Báo giá</th><th class="n">Tỷ lệ chốt</th>
+          <th class="n">Chăm sóc</th><th class="n">KH tạo / mua</th><th class="n">Bài đăng</th><th class="n">Lead</th><th class="n">Hẹn quá hạn</th><th>Chẩn đoán</th>
+        </tr></thead>
+        <tbody>
+        <% m.rows.forEach((r, i) => { %>
+          <tr>
+            <td class="muted"><%= i + 1 %></td>
+            <td><a href="?<%= qs({ nv: r.key }) %>" title="Xem riêng báo cáo của <%= r.label %>"><%= r.label %></a>
+              <% if (r.boPhan) { %><div class="small-note"><%= r.boPhan %><%= r.nghiViec ? ' · đã nghỉ' : '' %></div><% } %></td>
+            <td><% if (r.score !== null) { %><div class="d-flex justify-content-between" style="font-size:.78rem"><strong><%= pctv(r.score) %></strong><span class="muted"><%= r.items.filter(x => x.score !== null).length %>/<%= r.items.length %> chỉ tiêu</span></div><%- meter(r.score, r.score) %><% } else { %><span class="muted">–</span><% } %></td>
+            <td><%- gradeTag(r.grade) %></td>
+            <td><% if (r.kpiDoanhSo) { %><div class="d-flex justify-content-between" style="font-size:.78rem"><span><%= fmt.short(r.m.doanhSo) %> / <%= fmt.short(r.kpiDoanhSo.target) %></span><span class="muted"><%= pctv(r.kpiDoanhSo.pct) %></span></div><%- meter(r.kpiDoanhSo.pct, P.inProgress ? r.kpiDoanhSo.forecastPct : r.kpiDoanhSo.pct, timeShare) %><% } else { %><%= r.m.doanhSo ? fmt.short(r.m.doanhSo) : '–' %><% } %></td>
+            <td class="n"><%= r.m.soDon %></td>
+            <td class="n"><%= r.m.baoGia %></td>
+            <td class="n"><%= pctv(r.tyLeChot) %></td>
+            <td class="n"><%= r.m.chamSoc %></td>
+            <td class="n"><%= r.m.khTao %> / <%= r.m.khMoiMua %></td>
+            <td class="n"><%= r.m.baiDang || '–' %></td>
+            <td class="n"><%= r.m.lead ? fmt.num(r.m.lead) : '–' %></td>
+            <td class="n"><%- r.henQuaHan ? `<span class="tag bad">${r.henQuaHan}</span>` : '<span class="muted">0</span>' %></td>
+            <td><% if (r.diagnosis) { %><span class="tag warn" title="<%= r.diagnosis.action %>"><%= r.diagnosis.label %></span><% } %></td>
+          </tr>
+        <% }) %>
+        <tr class="total"><td></td><td>Tổng</td><td><%= pctv(O.avgScore) %> TB</td><td></td>
+          <td><%= fmt.short(m.totals.doanhSo) %><%= O.target ? ' / ' + fmt.short(O.target) : '' %></td>
+          <td class="n"><%= m.totals.soDon %></td><td class="n"><%= m.totals.baoGia %></td><td class="n"><%= pctv(O.tyLeChot) %></td>
+          <td class="n"><%= m.totals.chamSoc %></td><td class="n"><%= m.totals.khTao %> / <%= m.totals.khMoiMua %></td>
+          <td class="n"><%= m.totals.baiDang %></td><td class="n"><%= fmt.num(m.totals.lead) %></td><td class="n"><%= O.henQuaHan %></td><td></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="small-note mt-2">Rê chuột vào ô Chẩn đoán để xem đề xuất. Chẩn đoán chỉ áp dụng cho người dưới 85% KPI doanh số: so hoạt động (chăm sóc, báo giá) và tỷ lệ chốt với trung vị của phòng.</div>
+    <% } %>
+  </div>
+</section>
 
-        // Khi thay đổi 'Loại báo cáo' -> reset các bộ lọc về mặc định và submit
-        (function() {
-            const loaiSelect = document.getElementById('loaiBaoCaoSelect');
-            if (!loaiSelect) return;
+<!-- ===================== CHỈ TIÊU CHI TIẾT ===================== -->
+<section id="chi-tieu">
+  <div class="sec-title"><h2>Chỉ tiêu chi tiết</h2><span class="role">TP Kinh doanh</span><span class="role">NVKD</span>
+    <span class="hint">Mục tiêu đặt theo tháng/quý được phân bổ theo số ngày trong kỳ</span></div>
+  <div class="card-x">
+    <% if (!m.kpiItems.length) { %>
+      <div class="empty">Chưa có chỉ tiêu KPI đang áp dụng trong kỳ cho phạm vi này. Nhập chỉ tiêu vào bảng KPI_CHI_TIEU theo mã nhân viên.</div>
+    <% } else { %>
+    <div class="tbl-wrap">
+      <table class="t">
+        <thead><tr><th>Nhân viên</th><th>Chỉ tiêu</th><th>Đo bằng</th><th class="n">Mục tiêu</th><th class="n">Thực hiện</th><th style="min-width:140px">% hoàn thành<%= P.inProgress ? ' (→ dự báo)' : '' %></th><th class="n">Trọng số</th><th class="n">Điểm</th></tr></thead>
+        <tbody>
+        <% let lastWho = null; m.kpiItems.forEach(it => { const first = it.who !== lastWho; lastWho = it.who; %>
+          <tr class="<%= first ? 'grp' : '' %>">
+            <td><%= first ? it.label : '' %></td>
+            <td><%= it.ten %><% if (it.lowerBetter) { %> <span class="small-note">(càng thấp càng tốt)</span><% } %></td>
+            <td><%- it.measured ? it.metricLabel : '<span class="tag warn">Chưa đo tự động</span>' %></td>
+            <td class="n"><%= kval(it, it.target) %></td>
+            <td class="n"><%= it.measured ? kval(it, it.actual) : '–' %></td>
+            <td><% if (isNum(it.pct)) { %><div class="d-flex justify-content-between" style="font-size:.78rem"><span><%= pctv(it.pct) %></span><% if (P.inProgress && it.kind !== 'rate' && isNum(it.forecastPct)) { %><span class="muted">→ <%= pctv(it.forecastPct) %></span><% } %></div><%- meter(it.pct, it.evalPct, it.kind !== 'rate' ? timeShare : null) %><% } else { %><span class="muted"><%= it.measured ? 'Chưa có số liệu' : '–' %></span><% } %></td>
+            <td class="n"><%= isNum(it.weight) ? pctv(it.weight) : '–' %></td>
+            <td class="n"><%= isNum(it.score) ? pctv(it.score) : '–' %></td>
+          </tr>
+        <% }) %>
+        </tbody>
+      </table>
+    </div>
+    <% } %>
+  </div>
+</section>
 
-            loaiSelect.addEventListener('change', function() {
-                const form = document.getElementById('filterForm');
-                if (!form) return;
+<!-- ===================== HOẠT ĐỘNG → KẾT QUẢ ===================== -->
+<section id="hoat-dong">
+  <div class="sec-title"><h2>Hoạt động → kết quả</h2><span class="role">TP Kinh doanh</span><span class="role">NVKD</span>
+    <span class="hint">Chỉ số dẫn dắt (chăm sóc, báo giá) đi trước doanh số: giảm hoạt động hôm nay là hụt doanh số tháng sau</span></div>
+  <div class="row g-3">
+    <div class="col-xl-7"><div class="card-x">
+      <div class="tile-label">Nhịp hoạt động <%= P.ky === 'thang' ? 'theo tuần' : 'theo tháng' %></div>
+      <div class="legend"><span><span class="ln" style="border-color:var(--s1)"></span>Lượt chăm sóc</span><span><span class="ln" style="border-color:var(--s2)"></span>Báo giá + đơn tạo</span><span><span class="ln" style="border-color:var(--s3)"></span>Đơn ghi nhận doanh số</span></div>
+      <div class="chart-box"><canvas id="chTrend" aria-label="Biểu đồ nhịp hoạt động"></canvas></div>
+    </div></div>
+    <div class="col-xl-5"><div class="card-x">
+      <div class="tile-label">Bảng số liệu</div>
+      <div class="tbl-wrap" style="max-height:330px">
+        <table class="t">
+          <thead><tr><th><%= P.ky === 'thang' ? 'Tuần' : 'Tháng' %></th><th class="n">Chăm sóc</th><th class="n">Báo giá</th><th class="n">Đơn</th><th class="n">Doanh số</th></tr></thead>
+          <tbody>
+          <% m.trend.forEach(b => { %>
+            <tr><td><%= b.label %><%= b.partial ? ' *' : '' %></td>
+              <% if (b.future) { %><td class="n muted" colspan="4">chưa đến</td><% } else { %>
+              <td class="n"><%= b.chamSoc %></td><td class="n"><%= b.baoGia %></td><td class="n"><%= b.chot %></td><td class="n"><%= fmt.short(b.doanhSo) %></td><% } %></tr>
+          <% }) %>
+          </tbody>
+        </table>
+      </div>
+      <div class="small-note">* Đang chạy, số liệu chưa đủ.</div>
+    </div></div>
+  </div>
+  <div class="card-x mt-3">
+    <div class="tile-label mb-2">Phễu theo nhân viên: chăm sóc → báo giá → đơn → doanh số</div>
+    <div class="tbl-wrap">
+      <table class="t">
+        <thead><tr><th>Nhân viên</th><th class="n">Lượt chăm sóc</th><th class="n">KH được chăm sóc</th><th class="n">Ra báo giá/đơn ≤ <%= m.constants.CARE_WINDOW_DAYS %> ngày</th>
+          <th class="n">Báo giá + đơn tạo</th><th class="n">Chốt</th><th class="n">Tỷ lệ chốt</th><th class="n">Đơn ghi nhận</th><th class="n">Doanh số</th><th class="n">TB/đơn</th><th class="n">Đơn hủy</th></tr></thead>
+        <tbody>
+        <% m.rows.filter(r => r.m.chamSoc || r.m.baoGia || r.m.doanhSo).forEach(r => { %>
+          <tr><td><%= r.label %></td><td class="n"><%= r.m.chamSoc %></td><td class="n"><%= r.m.khChamSoc %></td><td class="n"><%= pctv(r.tyLeChamSocRa) %></td>
+            <td class="n"><%= r.m.baoGia %></td><td class="n"><%= r.m.chot %></td><td class="n"><%= pctv(r.tyLeChot) %></td>
+            <td class="n"><%= r.m.soDon %></td><td class="n"><%= money(r.m.doanhSo) %></td><td class="n"><%= r.giaTriTB ? fmt.short(r.giaTriTB) : '–' %></td>
+            <td class="n"><%= r.m.donHuy || '–' %></td></tr>
+        <% }) %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
 
-                // Trước khi submit: chỉ giữ một input[name="startDate"] có giá trị (nếu có), xóa các input khác
-                const startDateInputs = Array.from(form.querySelectorAll('input[name="startDate"]'));
-                if (startDateInputs.length > 1) {
-                    let keeper = startDateInputs.find(i => i.value && i.value.toString().trim() !== '');
-                    if (!keeper) keeper = startDateInputs[0];
-                    startDateInputs.forEach(i => { if (i !== keeper) i.remove(); });
-                }
+<!-- ===================== CHĂM SÓC & KHÁCH MỚI ===================== -->
+<section id="cham-soc">
+  <div class="sec-title"><h2>Chăm sóc khách hàng & khách mới</h2><span class="role">TP Kinh doanh</span><span class="role">NVKD</span></div>
+  <div class="row g-3">
+    <% [['Hình thức liên hệ', m.care.byHinhThuc], ['Kết quả chăm sóc', m.care.byKetQua]].forEach(([title, list]) => { %>
+    <div class="col-lg-4"><div class="card-x">
+      <div class="tile-label mb-2"><%= title %> (<%= m.care.total %> lượt)</div>
+      <% if (!list.length) { %><div class="empty">Không có lượt chăm sóc trong kỳ.</div><% } else { %>
+      <table class="t"><tbody>
+        <% list.slice(0, 10).forEach(x => { %><tr><td><%= x.name %></td><td style="width:35%"><%- hbar(x.share) %></td><td class="n"><%= x.count %></td><td class="n muted"><%= pctv(x.share) %></td></tr><% }) %>
+      </tbody></table><% } %>
+    </div></div>
+    <% }) %>
+    <div class="col-lg-4"><div class="card-x">
+      <div class="tile-label mb-2">Khách mới tạo theo nguồn (<%= m.customers.created.length %> khách)</div>
+      <% if (!m.customers.bySource.length) { %><div class="empty">Không có khách mới tạo trong kỳ.</div><% } else { %>
+      <table class="t"><thead><tr><th>Nguồn</th><th class="n">Khách</th><th class="n">Lên đơn</th><th class="n">Đã chốt</th></tr></thead><tbody>
+        <% m.customers.bySource.slice(0, 10).forEach(x => { %><tr><td><%= x.name %></td><td class="n"><%= x.count %></td><td class="n"><%= x.converted %></td><td class="n"><%= x.won %> <span class="muted">(<%= pctv(x.rate) %>)</span></td></tr><% }) %>
+      </tbody></table><% } %>
+    </div></div>
+  </div>
 
-                // Đảm bảo các hidden inputs month/quarter/year phù hợp với filterType
-                const filterSelect = document.getElementById('filterTypeSelect');
-                if (filterSelect) {
-                    // If user changed report type without changing filterType, keep it as is.
-                    // But ensure hidden inputs reflect the current UI displays.
-                    // If month display has value but monthYearValue missing, set it.
-                    try {
-                        const monthDisplay = document.getElementById('monthYearDisplay');
-                        const monthHidden = document.getElementById('monthYearValue');
-                        if (monthDisplay && monthDisplay.value && monthDisplay.value.toString().trim() !== '' && !monthHidden) {
-                            const input = document.createElement('input');
-                            input.type = 'hidden';
-                            input.name = 'startDate';
-                            input.id = 'monthYearValue';
-                            // attempt to parse display like "Tháng 01/2026" -> "2026-01"
-                            const m = monthDisplay.value.match(/(\d{2})\/(\d{4})$/);
-                            if (m) input.value = `${m[2]}-${m[1]}`;
-                            form.appendChild(input);
-                        }
-                    } catch (e) { /* ignore */ }
-                }
+  <div class="row g-3 mt-0">
+    <div class="col-xl-8"><div class="card-x">
+      <div class="d-flex justify-content-between flex-wrap"><div class="tile-label mb-2">Lịch hẹn chăm sóc đã quá hạn, chưa liên hệ lại <span class="role">NVKD</span></div>
+        <div class="small-note">Hẹn trong <%= m.constants.FOLLOWUP_LOOKBACK_DAYS %> ngày gần nhất, khách chưa có báo giá/đơn sau ngày hẹn</div></div>
+      <% if (!m.care.overdue.length) { %><div class="empty"><i class="bi bi-check-circle" style="color:var(--good)"></i> Không có lịch hẹn quá hạn.</div><% } else { %>
+      <div class="tbl-wrap" style="max-height:380px">
+        <table class="t">
+          <thead><tr><th>Khách hàng</th><th>Nhân viên</th><th class="n">Chăm sóc cuối</th><th class="n">Ngày hẹn</th><th class="n">Trễ</th><th>Bước tiếp theo</th></tr></thead>
+          <tbody>
+          <% m.care.overdue.slice(0, LIM).forEach(o => { %>
+            <tr><td><%= o.khTen %><div class="small-note"><%= o.khId %></div></td><td><%= o.label %></td><td class="n"><%= fmt.date(o.ngay) %></td><td class="n"><%= fmt.date(o.ngayHen) %></td>
+              <td class="n"><span class="tag <%= o.late > 14 ? 'bad' : 'warn' %>"><%= o.late %> ngày</span></td><td><%= o.buocTiep || o.ketQua %></td></tr>
+          <% }) %>
+          </tbody>
+        </table>
+      </div>
+      <% if (m.care.overdue.length > LIM) { %><div class="small-note mt-1">Hiển thị <%= LIM %>/<%= m.care.overdue.length %> – xuất Excel để xem đủ.</div><% } %>
+      <% } %>
+    </div></div>
+    <div class="col-xl-4"><div class="card-x">
+      <div class="tile-label mb-2">Khách được bàn giao cho kinh doanh</div>
+      <% if (!m.customers.handover.length) { %><div class="empty">Không có khách được bàn giao trong kỳ (khách do người khác tạo, giao cho NV phụ trách).</div><% } else { %>
+      <table class="t">
+        <thead><tr><th>Nhân viên nhận</th><th class="n">Nhận</th><th class="n">Từ TTQC</th><th class="n">Lên đơn</th><th class="n">Đã chốt</th><th class="n">Doanh số</th></tr></thead>
+        <tbody>
+        <% m.customers.handover.forEach(h => { %><tr><td><%= h.label %></td><td class="n"><%= h.received %></td><td class="n"><%= h.fromMkt %></td><td class="n"><%= h.converted %></td><td class="n"><%= h.won %> <span class="muted">(<%= pctv(h.rate) %>)</span></td><td class="n"><%= fmt.short(h.revenue) %></td></tr><% }) %>
+        <tr class="total"><td>Tổng</td><td class="n"><%= m.customers.handoverTotal.received %></td><td></td><td class="n"><%= m.customers.handoverTotal.converted %></td><td class="n"><%= m.customers.handoverTotal.won %></td><td class="n"><%= fmt.short(m.customers.handoverTotal.revenue) %></td></tr>
+        </tbody>
+      </table><% } %>
+      <div class="small-note mt-2">Lên đơn = khách đã có báo giá/đơn chưa hủy; Đã chốt = có đơn được duyệt có giá trị thực ký (tính đến hôm nay). Doanh số = đơn duyệt trong kỳ.</div>
+    </div></div>
+  </div>
+</section>
 
-                // Debug: optional console log
-                // console.log('Submitting form, startDate values:', Array.from(form.querySelectorAll('input[name="startDate"]')).map(i=>i.value));
+<!-- ===================== MARKETING ===================== -->
+<section id="marketing">
+  <div class="sec-title"><h2>Marketing: quảng cáo & bài đăng</h2><span class="role">TGĐ</span><span class="role">TP Kinh doanh</span><span class="role">Kế toán</span></div>
+  <% const MK = m.marketing; %>
+  <div class="row g-3">
+    <div class="col-md-3 col-6"><div class="card-x"><div class="tile-label">Chi phí quảng cáo</div><div class="tile-value"><%= fmt.short(MK.chiPhi) %></div>
+      <div class="tile-sub"><%= MK.campaigns.length %> chiến dịch · ngân sách <%= fmt.short(MK.duKien) %></div></div></div>
+    <div class="col-md-3 col-6"><div class="card-x"><div class="tile-label">Lead</div><div class="tile-value"><%= fmt.num(MK.lead) %></div>
+      <div class="tile-sub"><%= MK.mktCreated %> khách do TTQC tạo trên hệ thống</div></div></div>
+    <div class="col-md-3 col-6"><div class="card-x"><div class="tile-label">Chi phí / lead</div><div class="tile-value"><%= isNum(MK.cpl) ? fmt.short(MK.cpl) : '–' %></div>
+      <% if (MK.overBudget.length) { %><div class="tile-sub"><span class="tag warn"><%= MK.overBudget.length %> chiến dịch vượt ngân sách</span></div><% } %></div></div>
+    <div class="col-md-3 col-6"><div class="card-x"><div class="tile-label">Doanh số từ khách TTQC tạo</div><div class="tile-value"><%= fmt.short(MK.revenueMkt) %></div>
+      <div class="tile-sub"><%= isNum(MK.roas) ? '≈ ' + fmt.num(MK.roas, 1) + ' đồng / 1 đồng quảng cáo' : '–' %> · <%= MK.postsTotal %> bài đăng</div></div></div>
+  </div>
+  <div class="row g-3 mt-0">
+    <div class="col-xl-4"><div class="card-x">
+      <div class="tile-label mb-2">Theo kênh quảng cáo</div>
+      <% if (!MK.byChannel.length) { %><div class="empty">Không có chiến dịch trong kỳ.</div><% } else { %>
+      <table class="t"><thead><tr><th>Kênh</th><th class="n">Chi phí</th><th class="n">Lead</th><th class="n">Chi phí/lead</th></tr></thead><tbody>
+        <% MK.byChannel.forEach(c => { %><tr><td><%= c.name %></td><td class="n"><%= fmt.short(c.chiPhi) %></td><td class="n"><%= fmt.num(c.lead) %></td><td class="n"><%= isNum(c.cpl) ? fmt.short(c.cpl) : '–' %></td></tr><% }) %>
+      </tbody></table><% } %>
+      <div class="tile-label mt-3 mb-2">Bài đăng bán hàng theo kênh</div>
+      <% if (!MK.posts.length) { %><div class="empty">Không có bài đăng trong kỳ.</div><% } else { %>
+      <table class="t"><tbody>
+        <% MK.posts.forEach(p => { %><tr><td><%= p.name %></td><td style="width:40%"><%- hbar(p.soBai / (MK.postsTotal || 1)) %></td><td class="n"><%= p.soBai %></td></tr><% }) %>
+      </tbody></table><% } %>
+    </div></div>
+    <div class="col-xl-8"><div class="card-x">
+      <div class="tile-label mb-2">Chiến dịch quảng cáo trong kỳ</div>
+      <% if (!MK.campaigns.length) { %><div class="empty">Không có chiến dịch trong kỳ.</div><% } else { %>
+      <div class="tbl-wrap" style="max-height:420px">
+        <table class="t">
+          <thead><tr><th>Chiến dịch</th><th>Kênh</th><th>Phụ trách</th><th class="n">Chi phí kỳ</th><th class="n">Lead</th><th class="n">Chi phí/lead</th><th class="n">Ngân sách</th><th style="min-width:110px">% ngân sách (lũy kế)</th></tr></thead>
+          <tbody>
+          <% MK.campaigns.slice(0, LIM).forEach(c => { %>
+            <tr><td><%= c.ten %><div class="small-note"><%= c.ma %><%= c.hasDetail ? '' : ' · số liệu tổng của chiến dịch' %></div></td><td><%= c.kenh %></td><td><%= c.label %></td>
+              <td class="n"><%= fmt.short(c.chiPhi) %></td><td class="n"><%= fmt.num(c.lead) %></td><td class="n"><%= isNum(c.cpl) ? fmt.short(c.cpl) : '–' %></td><td class="n"><%= c.duKien ? fmt.short(c.duKien) : '–' %></td>
+              <td><% if (isNum(c.budgetUse)) { %><div style="font-size:.78rem"><%= pctv(c.budgetUse) %><%- c.budgetUse > 1 ? ' <span class="tag bad">vượt</span>' : '' %></div><%- meter(Math.min(c.budgetUse, 1), c.budgetUse > 1 ? 0 : 1) %><% } else { %><span class="muted">–</span><% } %></td></tr>
+          <% }) %>
+          </tbody>
+        </table>
+      </div><% } %>
+    </div></div>
+  </div>
+</section>
 
-                form.submit();
-            });
-        })();
-        
-        // Xử lý form submission
-        document.getElementById('filterForm').addEventListener('submit', function(e) {
-            const filterType = document.getElementById('filterTypeSelect').value;
-            
-            // Xóa các input không cần thiết
-            if (filterType !== 'month') {
-                document.getElementById('monthYearValue').remove();
-            }
-            if (filterType !== 'quarter') {
-                document.getElementById('quarterYearValue').remove();
-            }
-            if (filterType !== 'year') {
-                document.getElementById('yearOnlyValue').remove();
-            }
-            if (filterType !== 'range') {
-                const endDateInput = document.getElementById('dateInput2');
-                if (endDateInput) endDateInput.remove();
-            }
-            
-            // Đảm bảo chỉ có một input startDate - giữ lại input có giá trị nếu có
-            const startDateInputs = Array.from(document.querySelectorAll('input[name="startDate"]'));
-            if (startDateInputs.length > 1) {
-                let keeper = startDateInputs.find(i => i.value && i.value.toString().trim() !== '');
-                if (!keeper) keeper = startDateInputs[0];
-                startDateInputs.forEach(i => {
-                    if (i !== keeper) i.remove();
-                });
-            }
-        });
-    </script>
+<!-- ===================== HOA HỒNG ===================== -->
+<section id="hoa-hong">
+  <div class="sec-title"><h2>Hoa hồng</h2><span class="role">Kế toán</span><span class="role">TGĐ</span><span class="role">NVKD</span>
+    <span class="hint">Theo ngày phê duyệt đơn; hoa hồng QC ghi cho người tạo khách (bộ phận TTQC)</span></div>
+  <% const C = m.commission; %>
+  <div class="row g-3">
+    <div class="col-xl-6"><div class="card-x">
+      <% if (!C.rows.length) { %><div class="empty">Không có doanh số trong kỳ.</div><% } else { %>
+      <div class="tbl-wrap">
+        <table class="t">
+          <thead><tr><th>Nhân viên</th><th class="n">Doanh số</th><th class="n">Hoa hồng KD</th><th class="n">HH/DS</th><th class="n">Hoa hồng QC</th><th class="n">Tổng</th></tr></thead>
+          <tbody>
+          <% C.rows.forEach(r => { %><tr><td><%= r.label %></td><td class="n"><%= money(r.doanhSo) %></td><td class="n"><%= money(r.hoaHong) %></td><td class="n"><%= pctv(r.rate, 2) %></td><td class="n"><%= r.hoaHongQC ? money(r.hoaHongQC) : '–' %></td><td class="n"><strong><%= money(r.tong) %></strong></td></tr><% }) %>
+          <tr class="total"><td>Tổng</td><td class="n"><%= money(C.total.doanhSo) %></td><td class="n"><%= money(C.total.hoaHong) %></td><td class="n"><%= pctv(C.total.doanhSo ? C.total.hoaHong / C.total.doanhSo : null, 2) %></td><td class="n"><%= money(C.total.hoaHongQC) %></td><td class="n"><%= money(C.total.hoaHong + C.total.hoaHongQC) %></td></tr>
+          </tbody>
+        </table>
+      </div><% } %>
+    </div></div>
+    <div class="col-xl-6"><div class="card-x">
+      <div class="tile-label mb-2">Đơn cần đối soát trước khi chốt lương</div>
+      <% const recon = [...C.ckSuspect.map(o => ({ ...o, lyDo: '% chiết khấu > 1 (nhập sai đơn vị?)', bad: true })), ...C.missing]; %>
+      <% if (!recon.length) { %><div class="empty"><i class="bi bi-check-circle" style="color:var(--good)"></i> Tất cả đơn có doanh số đều đã có hoa hồng.</div><% } else { %>
+      <div class="tbl-wrap" style="max-height:380px">
+        <table class="t">
+          <thead><tr><th>Mã đơn</th><th>Nhân viên</th><th class="n">Doanh số</th><th class="n">% CK</th><th class="n">Hoa hồng</th><th>Vấn đề</th></tr></thead>
+          <tbody>
+          <% recon.slice(0, LIM).forEach(o => { %><tr><td style="white-space:nowrap"><%= o.maDH %><div class="small-note" style="white-space:normal"><%= o.khTen %></div></td><td><%= o.label %></td><td class="n"><%= money(o.revenue) %></td><td class="n"><%= o.chietKhau ? fmt.num(o.chietKhau, 3) : '–' %></td><td class="n"><%= money(o.hoaHong) %></td><td><span class="tag <%= o.bad ? 'bad' : 'warn' %>"><%= o.lyDo %></span></td></tr><% }) %>
+          </tbody>
+        </table>
+      </div>
+      <% if (recon.length > LIM) { %><div class="small-note mt-1">Hiển thị <%= LIM %>/<%= recon.length %> – xuất Excel để xem đủ.</div><% } %>
+      <% } %>
+    </div></div>
+  </div>
+</section>
+
+<!-- ===================== CÔNG VIỆC ===================== -->
+<section id="cong-viec">
+  <div class="sec-title"><h2>Công việc được giao</h2><span class="role">TP Kinh doanh</span><span class="role">NVKD</span>
+    <span class="hint">Hoàn thành = đầu việc có ngày hoàn thành hoặc kết quả "Hoàn thành"</span></div>
+  <div class="row g-3">
+    <div class="col-xl-5"><div class="card-x">
+      <% if (!m.tasks.rows.length) { %><div class="empty">Không có việc được giao trong kỳ.</div><% } else { %>
+      <table class="t">
+        <thead><tr><th>Nhân viên</th><th class="n">Việc</th><th class="n">Xong</th><th style="min-width:120px">Đầu việc xong</th><th class="n">Đang mở</th></tr></thead>
+        <tbody>
+        <% m.tasks.rows.forEach(r => { %><tr><td><%= r.label %></td><td class="n"><%= r.viec %></td><td class="n"><%= r.xong %></td>
+          <td><div style="font-size:.78rem"><%= r.dongXong %>/<%= r.dong %> · <%= pctv(r.rate) %></div><%- meter(r.rate, r.rate) %></td><td class="n"><%= r.open %></td></tr><% }) %>
+        </tbody>
+      </table><% } %>
+      <% if (m.tasks.noDetail) { %><div class="small-note mt-2"><%= m.tasks.noDetail %> việc giao trong kỳ chưa có đầu việc chi tiết nên chưa tính hoàn thành.</div><% } %>
+    </div></div>
+    <div class="col-xl-7"><div class="card-x">
+      <div class="tile-label mb-2">Việc chưa hoàn thành (<%= m.constants.OPEN_TASK_LOOKBACK_DAYS %> ngày gần nhất)</div>
+      <% if (!m.tasks.open.length) { %><div class="empty"><i class="bi bi-check-circle" style="color:var(--good)"></i> Không có việc đang mở.</div><% } else { %>
+      <div class="tbl-wrap" style="max-height:380px">
+        <table class="t">
+          <thead><tr><th>Công việc</th><th>Người nhận</th><th>Người giao</th><th class="n">Ngày giao</th><th class="n">Số ngày</th><th class="n">Đầu việc</th></tr></thead>
+          <tbody>
+          <% m.tasks.open.slice(0, LIM).forEach(t => { %><tr><td><%= t.ten %><div class="small-note"><%= t.ma %><%= t.nhom ? ' · ' + t.nhom : '' %></div></td><td><%= t.label %></td><td><%= t.giver %></td><td class="n"><%= fmt.date(t.ngayTao) %></td>
+            <td class="n"><span class="tag <%= t.age > 14 ? 'warn' : '' %>"><%= t.age %></span></td><td class="n"><%= t.linesDone %>/<%= t.lines %></td></tr><% }) %>
+          </tbody>
+        </table>
+      </div><% } %>
+    </div></div>
+  </div>
+</section>
+
+<!-- ===================== KỸ THUẬT ===================== -->
+<section id="ky-thuat">
+  <div class="sec-title"><h2>Hỗ trợ kỹ thuật – yêu cầu bản vẽ</h2><span class="role">TP Kinh doanh</span>
+    <span class="hint">Yêu cầu của các đơn do nhân viên kinh doanh phụ trách; mục tiêu tiếp nhận ≤ <%= m.constants.RECEIVE_SLA_MIN %> phút</span></div>
+  <% const TK = m.tech; %>
+  <div class="row g-3">
+    <div class="col-md-3 col-6"><div class="card-x"><div class="tile-label">Số yêu cầu</div><div class="tile-value"><%= TK.count %></div><div class="tile-sub"><%= TK.orders %> đơn · TB <%= num(TK.perOrder, 1) %> lần/đơn</div></div></div>
+    <div class="col-md-3 col-6"><div class="card-x"><div class="tile-label">Tiếp nhận ≤ <%= m.constants.RECEIVE_SLA_MIN %> phút</div><div class="tile-value"><%= pctv(TK.slaRate) %></div><%- meter(TK.slaRate, TK.slaRate) %></div></div>
+    <div class="col-md-3 col-6"><div class="card-x"><div class="tile-label">Thời gian tiếp nhận (trung vị)</div><div class="tile-value"><%= num(TK.medianReceive) %> <span class="muted" style="font-size:.9rem">phút</span></div></div></div>
+    <div class="col-md-3 col-6"><div class="card-x"><div class="tile-label">Hoàn thành bản vẽ (trung vị)</div><div class="tile-value"><%= num(TK.medianDoneHours, 1) %> <span class="muted" style="font-size:.9rem">giờ</span></div><div class="tile-sub"><%= TK.pending %> yêu cầu chưa có file</div></div></div>
+  </div>
+  <div class="row g-3 mt-0">
+    <% [['Theo kỹ thuật phụ trách', TK.byKyThuat, 'name'], ['Theo nhân viên kinh doanh yêu cầu', TK.byRequester, 'label']].forEach(([title, list, f]) => { %>
+    <div class="col-xl-6"><div class="card-x">
+      <div class="tile-label mb-2"><%= title %></div>
+      <% if (!list.length) { %><div class="empty">Không có yêu cầu trong kỳ.</div><% } else { %>
+      <table class="t"><thead><tr><th>Tên</th><th class="n">Yêu cầu</th><th class="n">Đơn</th><th class="n">≤ <%= m.constants.RECEIVE_SLA_MIN %>'</th><th class="n">Tiếp nhận (phút)</th><th class="n">Hoàn thành (giờ)</th><th class="n">Chưa có file</th></tr></thead><tbody>
+        <% list.forEach(x => { %><tr><td><%= x[f] %></td><td class="n"><%= x.count %></td><td class="n"><%= x.orders %></td><td class="n"><%= pctv(x.slaRate) %></td><td class="n"><%= num(x.medianReceive) %></td><td class="n"><%= num(x.medianDoneHours, 1) %></td><td class="n"><%= x.pending %></td></tr><% }) %>
+      </tbody></table><% } %>
+    </div></div>
+    <% }) %>
+  </div>
+</section>
+
+<!-- ===================== CHẤM CÔNG ===================== -->
+<section id="cham-cong">
+  <div class="sec-title"><h2>Ngày công</h2><span class="role">Kế toán</span><span class="role">TP Kinh doanh</span>
+    <span class="hint">Từ bảng Cham_cong; số ngày tính theo ngày có chấm công "Làm việc"</span></div>
+  <div class="row g-3">
+    <div class="col-xl-7"><div class="card-x">
+      <% if (!m.attendance.rows.length) { %><div class="empty">Không có dữ liệu chấm công trong kỳ.</div><% } else { %>
+      <div class="tbl-wrap">
+        <table class="t">
+          <thead><tr><th>Nhân viên</th><th class="n">Ngày làm việc</th><th class="n">Khảo sát công trình</th><th class="n">Tại văn phòng</th><th class="n">Nghỉ</th><th class="n">Công chờ duyệt</th></tr></thead>
+          <tbody>
+          <% m.attendance.rows.forEach(r => { %><tr><td><%= r.label %></td><td class="n"><%= r.ngayCong %></td><td class="n"><%= r.khaoSat %></td><td class="n"><%= r.vanPhong %></td><td class="n"><%= r.nghi %></td><td class="n"><%- r.choDuyet ? `<span class="tag warn">${r.choDuyet}</span>` : '0' %></td></tr><% }) %>
+          </tbody>
+        </table>
+      </div><% } %>
+    </div></div>
+    <div class="col-xl-5"><div class="card-x">
+      <div class="tile-label mb-2">Cơ cấu loại việc (lượt chấm công làm việc)</div>
+      <% if (!m.attendance.byLoai.length) { %><div class="empty">Không có dữ liệu.</div><% } else { %>
+      <table class="t"><tbody>
+        <% m.attendance.byLoai.slice(0, 10).forEach(x => { %><tr><td><%= x.name %></td><td style="width:40%"><%- hbar(x.share) %></td><td class="n"><%= x.count %></td><td class="n muted"><%= pctv(x.share) %></td></tr><% }) %>
+      </tbody></table><% } %>
+    </div></div>
+  </div>
+</section>
+
+<!-- ===================== CÁCH TÍNH ===================== -->
+<section id="dinh-nghia">
+  <div class="sec-title"><h2>Cách tính</h2></div>
+  <div class="card-x"><ul class="defs mb-0" style="font-size:.85rem">
+    <li><strong>Doanh số KPI</strong> = "Giá trị đơn hàng thực ký" của đơn hợp lệ (Đơn hàng, không Hủy đơn, không Không phê duyệt), theo <strong>ngày phê duyệt</strong>; cùng cách tính với Báo cáo kinh doanh.</li>
+    <li><strong>Nhân viên</strong> nhận diện theo <strong>mã NV</strong>. Bảng chỉ lưu họ tên (khách hàng, giao việc) được đổi sang mã qua bảng Nhan_vien; tên trùng không phân biệt được thì để riêng.</li>
+    <li><strong>KPI</strong> lấy từ KPI_CHI_TIEU (tình trạng "Áp dụng"). Mục tiêu dạng số lượng/tiền được phân bổ theo số ngày giao nhau với kỳ; mục tiêu dạng tỷ lệ giữ nguyên. Kỳ đang chạy: % số lượng/tiền tính theo <strong>dự báo cuối kỳ</strong> (thực hiện ÷ thời gian đã qua).</li>
+    <li><strong>Điểm KPI</strong> = bình quân theo trọng số (TRONG_SO) của % hoàn thành từng chỉ tiêu, mỗi chỉ tiêu tối đa <%= pctv(m.constants.KPI_CAP) %>; thiếu trọng số thì bình quân đều. Xếp loại: Đạt ≥ 100%, Gần đạt 85–99%, Chưa đạt 70–84%, Không đạt &lt; 70%.</li>
+    <li><strong>Tên chỉ tiêu được đo tự động</strong> (so khớp theo từ khóa trong TEN_KPI): <%= m.metricCatalog.map(x => x.label + (x.lowerBetter ? ' (càng thấp càng tốt)' : '')).join('; ') %>.</li>
+    <li><strong>Tỷ lệ chốt</strong> = đơn hợp lệ / (báo giá + đơn) được <strong>tạo</strong> trong kỳ. <strong>Khách mới phát sinh đơn</strong> = khách có đơn ghi nhận doanh số đầu tiên trong kỳ.</li>
+    <li><strong>Chăm sóc hiệu quả</strong> = lượt chăm sóc mà khách có báo giá/đơn trong <%= m.constants.CARE_WINDOW_DAYS %> ngày sau. <strong>Lịch hẹn quá hạn</strong> = lần chăm sóc cuối của khách có ngày hẹn đã qua (trong <%= m.constants.FOLLOWUP_LOOKBACK_DAYS %> ngày) và khách chưa có báo giá/đơn từ ngày hẹn.</li>
+    <li><strong>Khách được bàn giao</strong> = khách tạo trong kỳ có "Kinh doanh phụ trách" khác người tạo (ví dụ TTQC tạo, giao cho NVKD).</li>
+    <li><strong>Quảng cáo</strong>: chiến dịch có nhập chi tiết thì lấy chi phí, lead theo ngày chi tiết; không có chi tiết thì lấy tổng trên chiến dịch và tính vào tháng của chiến dịch (THANG_NAM). Chi phí/lead = chi phí ÷ lead.</li>
+    <li><strong>Bài đăng</strong>: Facebook/Tiktok đếm số link, Zalo đếm số ảnh (giống cột So_luong_bai_dang trên AppSheet).</li>
+    <li><strong>Hoa hồng</strong>: KD = cột "Hoa hồng được hưởng"; QC = cột "Hoa hồng quảng cáo TT" (40% hoa hồng KD với đơn đầu của khách do TTQC tạo). <strong>Chi phí bán hàng</strong> = hoa hồng KD + hoa hồng QC + chi phí quảng cáo.</li>
+    <li><strong>Hỗ trợ kỹ thuật</strong>: thời gian tiếp nhận = tiếp nhận − bắt đầu yêu cầu; thời gian hoàn thành chỉ tính khi đã có file bản vẽ.</li>
+    <li>Dữ liệu được lưu tạm 2 phút để trang tải nhanh; bấm <em>Làm mới dữ liệu</em> để đọc lại ngay.</li>
+  </ul></div>
+</section>
+
+</div>
+
+<script id="chart-data" type="application/json"><%- chartJson %></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+(function () {
+  var ky = document.getElementById('ky');
+  ky.addEventListener('change', function () {
+    document.getElementById('selThang').hidden = ky.value !== 'thang';
+    document.getElementById('selQuy').hidden = ky.value !== 'quy';
+  });
+
+  if (!window.Chart) return;
+  var D = JSON.parse(document.getElementById('chart-data').textContent);
+  var css = getComputedStyle(document.documentElement);
+  var v = function (n) { return css.getPropertyValue(n).trim(); };
+  var C = { s1: v('--s1'), s2: v('--s2'), s3: v('--s3'), ink: v('--ink'), ink2: v('--ink-2'), grid: v('--grid'), axis: v('--axis'), surface: '#ffffff' };
+  var pct = function (x) { return (x * 100).toLocaleString('vi-VN', { maximumFractionDigits: 0 }) + '%'; };
+
+  Chart.defaults.font.family = 'system-ui, -apple-system, "Segoe UI", sans-serif';
+  Chart.defaults.font.size = 12;
+  Chart.defaults.color = C.ink2;
+  Chart.defaults.plugins.legend.display = false; // chú thích vẽ bằng HTML phía trên mỗi biểu đồ
+  Chart.defaults.plugins.tooltip.backgroundColor = '#191919';
+  Chart.defaults.plugins.tooltip.padding = 10;
+  Chart.defaults.plugins.tooltip.boxWidth = 14;
+  Chart.defaults.plugins.tooltip.boxHeight = 2;
+
+  // 1. Nhịp hoạt động: 3 chuỗi cùng đơn vị (lượt/đơn) trên 1 trục
+  var tc = document.getElementById('chTrend');
+  if (tc) {
+    var line = function (label, key, color) {
+      return { label: label, data: D.trend.map(function (b) { return b[key]; }), borderColor: color, backgroundColor: color, borderWidth: 2,
+        pointRadius: D.trend.length <= 6 ? 4 : 3, pointHoverRadius: 6, pointBorderColor: C.surface, pointBorderWidth: 2, tension: 0.2, spanGaps: false };
+    };
+    new Chart(tc, {
+      type: 'line',
+      data: { labels: D.trend.map(function (b) { return b.label + (b.partial ? '*' : ''); }), datasets: [line('Lượt chăm sóc', 'chamSoc', C.s1), line('Báo giá + đơn tạo', 'baoGia', C.s2), line('Đơn ghi nhận doanh số', 'chot', C.s3)] },
+      options: {
+        maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+        scales: { x: { grid: { display: false }, border: { color: C.axis } }, y: { beginAtZero: true, grid: { color: C.grid, drawTicks: false }, border: { display: false }, ticks: { precision: 0, padding: 6 } } }
+      }
+    });
+  }
+
+  // 2. Điểm KPI: thanh ngang một màu, nhãn % ở đầu thanh, vạch mốc 100%
+  var sc = document.getElementById('chScore');
+  if (sc && D.scores.length) {
+    var plug = {
+      id: 'kpiMarks',
+      afterDatasetsDraw: function (chart) {
+        var ctx = chart.ctx, x = chart.scales.x, area = chart.chartArea, meta = chart.getDatasetMeta(0);
+        ctx.save();
+        var x100 = x.getPixelForValue(1);
+        ctx.strokeStyle = C.ink; ctx.lineWidth = 1.5; ctx.setLineDash([4, 3]);
+        ctx.beginPath(); ctx.moveTo(x100, area.top); ctx.lineTo(x100, area.bottom); ctx.stroke();
+        ctx.setLineDash([]); ctx.fillStyle = '#191919'; ctx.font = '12px system-ui, sans-serif'; ctx.textBaseline = 'middle';
+        meta.data.forEach(function (el, i) { ctx.fillText(pct(D.scores[i].score), el.x + 6, el.y); });
+        ctx.restore();
+      }
+    };
+    new Chart(sc, {
+      type: 'bar',
+      data: { labels: D.scores.map(function (s) { return s.label; }), datasets: [{ label: 'Điểm KPI', data: D.scores.map(function (s) { return s.score; }), backgroundColor: C.s1, maxBarThickness: 18, borderRadius: { topRight: 4, bottomRight: 4 }, borderSkipped: 'left' }] },
+      options: {
+        indexAxis: 'y', maintainAspectRatio: false, layout: { padding: { right: 44 } },
+        interaction: { mode: 'nearest', axis: 'y', intersect: false },
+        scales: {
+          x: { min: 0, max: Math.max(D.cap, 1.05), grid: { color: C.grid, drawTicks: false }, border: { display: false }, ticks: { callback: function (val) { return pct(val); }, stepSize: 0.2, padding: 6 } },
+          y: { grid: { display: false }, border: { color: C.axis } }
+        },
+        plugins: { tooltip: { callbacks: { label: function (ctx) { var s = D.scores[ctx.dataIndex]; return ' Điểm ' + pct(s.score) + ' · ' + s.grade; } } } }
+      },
+      plugins: [plug]
+    });
+  }
+})();
+</script>
 </body>
 </html>
