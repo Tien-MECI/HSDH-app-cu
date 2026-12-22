@@ -17,6 +17,7 @@ import { userGroups, notificationRules } from './config/userGroups.js';
 import { v4 as uuidv4 } from 'uuid';
 import { loadGoogleCredentials } from './helpers/googleCredentials.js';
 import { fitSheetForPrint } from './helpers/excelPrint.js';
+import { createTtlCache } from './helpers/ttlCache.js';
 import { registerBaoCaoKinhDoanh } from './baocaokinhdoanh.js';
 import { registerBaoCaoKPI } from './baocaokpi.js';
 
@@ -213,8 +214,18 @@ async function saveSubscriptions() {
 
 // Tải subscriptions khi khởi động
 loadSubscriptions();
+
+// === Ảnh logo/watermark trên Drive: giữ trong bộ nhớ thay vì tải lại mỗi lần in phiếu ===
+// Mỗi lần tải = 2 lần gọi Drive API (metadata + nội dung). Ảnh gần như không đổi nên giữ 6 giờ;
+// đổi ảnh trên Drive thì tối đa 6 giờ sau phiếu mới hiện ảnh mới (hoặc khởi động lại server).
+const DRIVE_IMAGE_TTL_MS = 6 * 60 * 60 * 1000;
+const driveImageCache = createTtlCache((fileId) => fetchDriveImageBase64(fileId), { ttlMs: DRIVE_IMAGE_TTL_MS });
+function loadDriveImageBase64(fileId) {
+  return driveImageCache(fileId);
+}
+
 // === Hàm tải ảnh từ Google Drive về base64 (tự động xử lý export khi cần) ===
-async function loadDriveImageBase64(fileId) {
+async function fetchDriveImageBase64(fileId) {
   try {
     // 1️⃣ Lấy metadata để biết mimeType
     const metaRes = await drive.files.get({
