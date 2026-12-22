@@ -5355,103 +5355,6 @@ app.get("/baoluongkhoan", async (req, res) => {
         if (exportExcel === 'true') {
             const workbook = new exceljs.Workbook();
 
-            // Helper: chuyển index cột (1-based) sang chữ cái Excel (A, B, ...)
-            const colToLetter = (col) => {
-                let letter = '';
-                while (col > 0) {
-                    const rem = (col - 1) % 26;
-                    letter = String.fromCharCode(65 + rem) + letter;
-                    col = Math.floor((col - 1) / 26);
-                }
-                return letter;
-            };
-
-            // Helper: approximate Excel autofit
-            // - Tính chiều rộng mong muốn dựa trên độ dài chuỗi (bao gồm header)
-            // - Nếu tổng chiều rộng > giới hạn in (tùy orientation), co tỷ lệ xuống
-            // - Bật wrapText nếu có newline hoặc chuỗi dài hơn cột
-            const autoFitWorksheet = (ws) => {
-                try {
-                    const includeEmpty = true;
-                    const colCount = ws.columnCount || ws.columns.length || 1;
-
-                    // 1) Tính độ dài tối đa cho mỗi cột (số ký tự)
-                    const desired = new Array(colCount).fill(0);
-                    ws.eachRow({ includeEmpty }, (row) => {
-                        for (let c = 1; c <= colCount; c++) {
-                            const cell = row.getCell(c);
-                            let v = cell.value;
-                            if (v === null || v === undefined) v = '';
-                            if (typeof v === 'object') {
-                                if (v.richText) v = v.richText.map(t => t.text).join('');
-                                else if (v.text) v = v.text;
-                                else v = String(v);
-                            }
-                            const text = String(v);
-                            const lines = text.split('\n');
-                            for (const ln of lines) {
-                                const len = ln.length;
-                                if (len > desired[c - 1]) desired[c - 1] = len;
-                            }
-                        }
-                    });
-
-                    // 2) Thêm padding (một vài ký tự để không bị sát mép)
-                    const padding = 2; // ký tự
-                    for (let i = 0; i < desired.length; i++) desired[i] = Math.max(1, desired[i] + padding);
-
-                    // 3) Tính giới hạn tổng chiều rộng dựa trên orientation
-                    const orientation = (ws.pageSetup && ws.pageSetup.orientation) ? ws.pageSetup.orientation : 'portrait';
-                    // Các giá trị này là số ký tự ước lượng phù hợp với trang A4 in (chỉ ước lượng)
-                    const pageCharLimit = orientation === 'landscape' ? 220 : 110;
-
-                    const totalDesired = desired.reduce((s, v) => s + v, 0) || 1;
-
-                    let finalWidths = desired.slice();
-                    if (totalDesired > pageCharLimit) {
-                        const scale = pageCharLimit / totalDesired;
-                        for (let i = 0; i < finalWidths.length; i++) {
-                            // scale tỉ lệ, vẫn giữ tối thiểu 3 ký tự
-                            finalWidths[i] = Math.max(3, Math.floor(finalWidths[i] * scale));
-                        }
-                    }
-
-                    // 4) Gán width cho từng cột (exceljs width unit ~ số ký tự của font mặc định)
-                    for (let c = 1; c <= colCount; c++) {
-                        const w = finalWidths[c - 1] || 8;
-                        try { ws.getColumn(c).width = w; } catch (e) { /* ignore */ }
-                    }
-
-                    // 5) Bật wrapText nếu cần và set row heights theo ước lượng số dòng
-                    ws.eachRow({ includeEmpty }, (row) => {
-                        let maxLines = 1;
-                        for (let c = 1; c <= colCount; c++) {
-                            const cell = row.getCell(c);
-                            let v = cell.value;
-                            if (v === null || v === undefined) v = '';
-                            if (typeof v === 'object') {
-                                if (v.richText) v = v.richText.map(t => t.text).join('');
-                                else if (v.text) v = v.text;
-                                else v = String(v);
-                            }
-                            const text = String(v);
-                            const colWidth = finalWidths[c - 1] || 8;
-                            const explicit = text.split('\n').length;
-                            // approximate wrapped lines per cell
-                            const approxPerLine = Math.max(1, Math.ceil(text.length / Math.max(colWidth, 1)));
-                            const lines = Math.max(explicit, approxPerLine);
-                            if (lines > maxLines) maxLines = lines;
-                            if (text.includes('\n') || text.length > colWidth) {
-                                cell.alignment = Object.assign({}, cell.alignment || {}, { wrapText: true });
-                            }
-                        }
-                        row.height = Math.max(15, maxLines * 15);
-                    });
-                } catch (err) {
-                    console.warn('autoFitWorksheet error:', err && (err.message || err));
-                }
-            };
-            
             // Sheet 1: DANH SÁCH ĐƠN HÀNG TRẢ KHOÁN GIAO VẬN
             const sheet1 = workbook.addWorksheet('DS ĐH trả khoán GV');
             
@@ -5494,19 +5397,6 @@ app.get("/baoluongkhoan", async (req, res) => {
                     Number(item.thanhTien) || 0
                 ]);
             });
-            
-            // Định dạng cột
-            sheet1.columns = [
-                { width: 8 },  // STT
-                { width: 20 }, // Ngày thực hiện
-                { width: 20 }, // Mã đơn
-                { width: 15 }, // Nhóm SP
-                { width: 20 }, // Loại đơn
-                { width: 20 }, // Tải trọng
-                { width: 20 }, // Nhân sự
-                { width: 15 }, // Đơn giá
-                { width: 15 }  // Thành tiền
-            ];
             
             // Thêm border cho toàn bộ bảng
             for (let i = 6; i <= sheet1.rowCount; i++) {
@@ -5563,11 +5453,8 @@ app.get("/baoluongkhoan", async (req, res) => {
             sheet1.getCell(`F${sigRow}`).alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
             sheet1.getCell(`F${sigRow}`).font = { bold: true };
 
-            // Page setup & print area (A4 portrait)
-            sheet1.pageSetup = { paperSize: 9, orientation: 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 0 };
-            const lastCol1 = sheet1.columnCount || 9;
-            sheet1.pageSetup.printArea = `A1:${colToLetter(lastCol1)}${sheet1.rowCount}`;
-            autoFitWorksheet(sheet1);
+            // Tự cân chỉnh cột/hàng + bản in A4 dọc
+            fitSheetForPrint(sheet1, { headerRow: 6, orientation: 'portrait' });
             
             // Sheet 2: TỔNG HỢP KHOÁN GIAO VẬN THEO NHÂN SỰ/LOẠI ĐƠN HÀNG
             const sheet2 = workbook.addWorksheet('Tổng hợp khoán giao vận');
@@ -5577,6 +5464,7 @@ app.get("/baoluongkhoan", async (req, res) => {
             sheet2.getCell('A1').font = { bold: true, size: 16 };
             sheet2.getCell('A1').alignment = { horizontal: 'center' };
             
+            sheet2.mergeCells('A2:D2');
             sheet2.getCell('A2').value = `Tháng/Năm: ${monthYear}`;
             
             const headers2 = ['STT', 'Nhân sự thực hiện', 'Loại đơn hàng', 'Thành tiền'];
@@ -5596,12 +5484,6 @@ app.get("/baoluongkhoan", async (req, res) => {
                 ]);
             });
             
-            sheet2.columns = [
-                { width: 8 },
-                { width: 25 },
-                { width: 20 },
-                { width: 15 }
-            ];
             
             for (let i = 4; i <= sheet2.rowCount; i++) {
                 for (let j = 1; j <= 4; j++) {
@@ -5653,11 +5535,8 @@ app.get("/baoluongkhoan", async (req, res) => {
             sheet2.getCell(`D${sig2}`).alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
             sheet2.getCell(`D${sig2}`).font = { bold: true };
 
-            // Page setup & print area (A4 portrait)
-            sheet2.pageSetup = { paperSize: 9, orientation: 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 0 };
-            const lastCol2 = sheet2.columnCount || 4;
-            sheet2.pageSetup.printArea = `A1:${colToLetter(lastCol2)}${sheet2.rowCount}`;
-            autoFitWorksheet(sheet2);
+            // Tự cân chỉnh cột/hàng + bản in A4 dọc
+            fitSheetForPrint(sheet2, { headerRow: 4, orientation: 'portrait' });
             
             // Sheet 3: TỔNG HỢP CHI TRẢ KHOÁN GIAO VẬN
             const sheet3 = workbook.addWorksheet('Tổng hợp chi trả khoán GV theo loại ĐH');
@@ -5667,6 +5546,7 @@ app.get("/baoluongkhoan", async (req, res) => {
             sheet3.getCell('A1').font = { bold: true, size: 16 };
             sheet3.getCell('A1').alignment = { horizontal: 'center' };
             
+            sheet3.mergeCells('A2:D2');
             sheet3.getCell('A2').value = `Tháng/Năm: ${monthYear}`;
             
             const headers3 = ['STT', 'Tên nhân sự', 'Thành tiền', 'Ghi chú'];
@@ -5686,12 +5566,6 @@ app.get("/baoluongkhoan", async (req, res) => {
                 ]);
             });
             
-            sheet3.columns = [
-                { width: 8 },
-                { width: 25 },
-                { width: 15 },
-                { width: 30 }
-            ];
             
             for (let i = 4; i <= sheet3.rowCount; i++) {
                 for (let j = 1; j <= 4; j++) {
@@ -5743,11 +5617,8 @@ app.get("/baoluongkhoan", async (req, res) => {
             sheet3.getCell(`D${sig3}`).alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
             sheet3.getCell(`D${sig3}`).font = { bold: true };
 
-            // Page setup & print area (A4 portrait)
-            sheet3.pageSetup = { paperSize: 9, orientation: 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 0 };
-            const lastCol3 = sheet3.columnCount || 4;
-            sheet3.pageSetup.printArea = `A1:${colToLetter(lastCol3)}${sheet3.rowCount}`;
-            autoFitWorksheet(sheet3);
+            // Tự cân chỉnh cột/hàng + bản in A4 dọc
+            fitSheetForPrint(sheet3, { headerRow: 4, orientation: 'portrait' });
             
             // Sheet 4: DANH SÁCH ĐƠN HÀNG TRẢ KHOÁN LẮP ĐẶT
             const sheet4 = workbook.addWorksheet('Danh sách đơn khoán lắp đặt');
@@ -5757,6 +5628,7 @@ app.get("/baoluongkhoan", async (req, res) => {
             sheet4.getCell('A1').font = { bold: true, size: 16 };
             sheet4.getCell('A1').alignment = { horizontal: 'center' };
             
+            sheet4.mergeCells('A2:E2');
             sheet4.getCell('A2').value = `Tháng/Năm: ${monthYear}`;
             
             const headers4 = ['STT', 'Mã đơn hàng', 'Thành tiền', 'Thực chi', 'Ghi chú'];
@@ -5777,13 +5649,6 @@ app.get("/baoluongkhoan", async (req, res) => {
                 ]);
             });
             
-            sheet4.columns = [
-                { width: 8 },
-                { width: 20 },
-                { width: 15 },
-                { width: 15 },
-                { width: 30 }
-            ];
             
             for (let i = 4; i <= sheet4.rowCount; i++) {
                 for (let j = 1; j <= 5; j++) {
@@ -5843,11 +5708,8 @@ app.get("/baoluongkhoan", async (req, res) => {
                 sheet4.getCell(`E${sig4}`).alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
                 sheet4.getCell(`E${sig4}`).font = { bold: true };
 
-                // Page setup & print area (A4 portrait)
-                sheet4.pageSetup = { paperSize: 9, orientation: 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 0 };
-                const lastCol4 = sheet4.columnCount || 5;
-                sheet4.pageSetup.printArea = `A1:${colToLetter(lastCol4)}${sheet4.rowCount}`;
-                autoFitWorksheet(sheet4);
+                // Tự cân chỉnh cột/hàng + bản in A4 dọc
+                fitSheetForPrint(sheet4, { headerRow: 4, orientation: 'portrait' });
 
              // Sheet 5: TỔNG LƯƠNG KHOÁN LẮP ĐẶT
             const sheet5 = workbook.addWorksheet('Tổng hợp lương khoán lắp đặt theo nhân sự');
@@ -5857,6 +5719,7 @@ app.get("/baoluongkhoan", async (req, res) => {
             sheet5.getCell('A1').font = { bold: true, size: 16 };
             sheet5.getCell('A1').alignment = { horizontal: 'center' };
             
+            sheet5.mergeCells('A2:E2');
             sheet5.getCell('A2').value = `Tháng/Năm: ${monthYear}`;
             
             const headers5 = [
@@ -5882,14 +5745,6 @@ app.get("/baoluongkhoan", async (req, res) => {
                 ]);
             });
             
-            sheet5.columns = [
-                { width: 8 },    // STT
-                { width: 15 },   // Mã NV
-                { width: 25 },   // Họ tên
-                { width: 20 },   // Khoán lắp đặt
-                { width: 20 },   // Ghi chú
-
-            ];
             
             for (let i = 4; i <= sheet5.rowCount; i++) {
                 for (let j = 1; j <= 5; j++) {
@@ -5939,11 +5794,8 @@ app.get("/baoluongkhoan", async (req, res) => {
                 sheet5.getCell(`E${sig5}`).alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
                 sheet5.getCell(`E${sig5}`).font = { bold: true };
 
-                // Page setup & print area (A4 portrait)
-                sheet5.pageSetup = { paperSize: 9, orientation: 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 0 };
-                const lastCol5 = sheet5.columnCount || 5;
-                sheet5.pageSetup.printArea = `A1:${colToLetter(lastCol5)}${sheet5.rowCount}`;
-                autoFitWorksheet(sheet5);
+                // Tự cân chỉnh cột/hàng + bản in A4 dọc
+                fitSheetForPrint(sheet5, { headerRow: 4, orientation: 'portrait' });
             
             // Sheet 5: TỔNG LƯƠNG KHOÁN DỊCH VỤ
             const sheet6 = workbook.addWorksheet('Tổng hợp khoán dịch vụ theo nhân sự');
@@ -5953,6 +5805,7 @@ app.get("/baoluongkhoan", async (req, res) => {
             sheet6.getCell('A1').font = { bold: true, size: 16 };
             sheet6.getCell('A1').alignment = { horizontal: 'center' };
             
+            sheet6.mergeCells('A2:K2');
             sheet6.getCell('A2').value = `Tháng/Năm: ${monthYear}`;
             
             const headers6 = [
@@ -5990,19 +5843,6 @@ app.get("/baoluongkhoan", async (req, res) => {
                 ]);
             });
             
-            sheet6.columns = [
-                { width: 8 },    // STT
-                { width: 15 },   // Mã NV
-                { width: 25 },   // Họ tên
-                { width: 20 },   // Khoán giao vận
-                { width: 20 },   // Khoán lắp đặt
-                { width: 15 },   // Tổng thành tiền
-                { width: 15 },   // Tạm ứng
-                { width: 15 },   // Thực lĩnh
-                { width: 20 },   // STK
-                { width: 15 },   // Ngân hàng
-                { width: 25 }    // Chủ tài khoản
-            ];
             
             for (let i = 4; i <= sheet6.rowCount; i++) {
                 for (let j = 1; j <= 11; j++) {
@@ -6061,11 +5901,8 @@ app.get("/baoluongkhoan", async (req, res) => {
                 sheet6.getCell(`E${sig6}`).alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
                 sheet6.getCell(`E${sig6}`).font = { bold: true };
 
-                // Page setup & print area (A4 landscape for sheet6)
-                sheet6.pageSetup = { paperSize: 9, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 };
-                const lastCol6 = sheet6.columnCount || 11;
-                sheet6.pageSetup.printArea = `A1:${colToLetter(lastCol6)}${sheet6.rowCount}`;
-                autoFitWorksheet(sheet6);
+                // Tự cân chỉnh cột/hàng + bản in A4 ngang
+                fitSheetForPrint(sheet6, { headerRow: 4, orientation: 'landscape' });
             
             // Sheet 7: TỔNG HỢP CHI PHÍ GIAO VẬN QUANG MINH
             const sheet7 = workbook.addWorksheet('Chi phí GV - Quang Minh');
@@ -6073,6 +5910,7 @@ app.get("/baoluongkhoan", async (req, res) => {
             sheet7.getCell('A1').value = 'TỔNG HỢP CHI PHÍ GIAO VẬN QUANG MINH';
             sheet7.getCell('A1').font = { bold: true, size: 14 };
             sheet7.getCell('A1').alignment = { horizontal: 'center' };
+            sheet7.mergeCells('A2:H2');
             sheet7.getCell('A2').value = `Tháng/Năm: ${monthYear}`;
 
             const headers7 = ['STT', 'Mã đơn hàng', 'Ngày TH', 'Loại đơn hàng', 'Trọng lượng', 'Đơn giá', 'Thành tiền', 'Nhân sự'];
@@ -6094,16 +5932,6 @@ app.get("/baoluongkhoan", async (req, res) => {
                 ]);
             });
 
-            sheet7.columns = [
-                { width: 8 },
-                { width: 20 },
-                { width: 15 },
-                { width: 20 },
-                { width: 15 },
-                { width: 12 },
-                { width: 15 },
-                { width: 20 }
-            ];
 
             for (let i = 4; i <= sheet7.rowCount; i++) {
                 for (let j = 1; j <= 8; j++) {
@@ -6146,11 +5974,8 @@ app.get("/baoluongkhoan", async (req, res) => {
             sheet7.getCell(`E${sig7}`).alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
             sheet7.getCell(`E${sig7}`).font = { bold: true };
 
-            // Page setup & print area (A4 portrait)
-            sheet7.pageSetup = { paperSize: 9, orientation: 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 0 };
-            const lastCol7 = sheet7.columnCount || 8;
-            sheet7.pageSetup.printArea = `A1:${colToLetter(lastCol7)}${sheet7.rowCount}`;
-            autoFitWorksheet(sheet7);
+            // Tự cân chỉnh cột/hàng + bản in A4 dọc
+            fitSheetForPrint(sheet7, { headerRow: 4, orientation: 'portrait' });
             // Xuất file
             res.setHeader(
                 'Content-Type',
@@ -6640,8 +6465,10 @@ app.get("/lapdat-:manv", async (req, res) => {
 
 // Route xuất Excel báo cáo lắp đặt (đã sửa với điều kiện xác nhận thanh toán)
 // Tự cân chỉnh cột/hàng (không khuất chữ) + thiết lập bản in A4 cho 1 worksheet ExcelJS.
+// Các dòng phía trên headerRow (tiêu đề, thông tin) không dùng để tính độ rộng cột:
+// nên gộp ô cho chúng để chữ có đủ chỗ.
 // opts: { headerRow, orientation: 'portrait'|'landscape', maxWidth, minWidth }
-function fitLapDatSheetForPrint(ws, opts = {}) {
+function fitSheetForPrint(ws, opts = {}) {
     const {
         headerRow = 1,
         orientation = 'portrait',
@@ -6686,8 +6513,12 @@ function fitLapDatSheetForPrint(ws, opts = {}) {
         }
     });
 
-    // 1) Độ rộng cột: tính từ dòng header trở xuống, bỏ qua ô merge
+    // 1) Độ rộng cột: tính từ dòng header trở xuống, bỏ qua ô merge.
+    //    widths = độ rộng mong muốn; floors = độ rộng tối thiểu không được co nhỏ hơn
+    //    (số không xuống dòng được -> phải hiện đủ, chữ -> ít nhất bằng từ dài nhất).
     const widths = new Array(colCount).fill(minWidth);
+    const floors = new Array(colCount).fill(minWidth);
+    const longestWordLen = (s) => Math.max(0, ...s.split(/\s+/).map(w => w.length));
     for (let r = headerRow; r <= lastRow; r++) {
         const row = ws.getRow(r);
         for (let c = 1; c <= colCount; c++) {
@@ -6696,24 +6527,37 @@ function fitLapDatSheetForPrint(ws, opts = {}) {
             const cell = row.getCell(c);
             const s = displayText(cell);
             if (!s) continue;
+            const boldK = isBold(cell) ? 1.1 : 1;
             let need;
-            if (r === headerRow) {
+            let floor;
+            if (typeof cell.value === 'number') {
+                need = floor = s.length * boldK + 2;
+            } else if (r === headerRow) {
                 // Header được wrap: chỉ cần đủ cho từ dài nhất, và tối đa ~ 2 dòng
-                const longestWord = Math.max(...s.split(/\s+/).map(w => w.length));
-                need = Math.max(longestWord, Math.ceil(s.length / 2)) * 1.1;
+                const lw = longestWordLen(s);
+                need = Math.max(lw, Math.ceil(s.length / 2)) * 1.1 + 2;
+                floor = lw * 1.1 + 2;
             } else {
-                need = textLen(cell, s);
+                need = Math.max(...s.split('\n').map(p => textLen(cell, p))) + 2;
+                floor = Math.min(longestWordLen(s), 15) * boldK + 2;
             }
-            widths[c - 1] = Math.max(widths[c - 1], Math.min(maxWidth, Math.ceil(need) + 2));
+            widths[c - 1] = Math.max(widths[c - 1], Math.min(maxWidth, Math.ceil(need)));
+            floors[c - 1] = Math.max(floors[c - 1], Math.min(maxWidth, Math.ceil(floor)));
         }
     }
+    for (let i = 0; i < colCount; i++) widths[i] = Math.max(widths[i], floors[i]);
 
-    // Giới hạn tổng chiều rộng theo khổ A4 (đơn vị ký tự ~ Calibri 11), lề 0.5"
+    // Giới hạn tổng chiều rộng theo khổ A4 (đơn vị ký tự ~ Calibri 11), lề 0.5".
+    // Chỉ co phần "dư" trên mức tối thiểu; nếu vẫn vượt thì fitToWidth của Excel sẽ thu nhỏ bản in.
     const pageLimit = orientation === 'landscape' ? 150 : 102;
     const total = widths.reduce((s, w) => s + w, 0);
     if (total > pageLimit) {
-        const scale = pageLimit / total;
-        for (let i = 0; i < widths.length; i++) widths[i] = Math.max(minWidth, Math.floor(widths[i] * scale));
+        const floorTotal = floors.reduce((s, w) => s + w, 0);
+        const slack = total - floorTotal;
+        const ratio = slack > 0 ? Math.max(0, (pageLimit - floorTotal) / slack) : 0;
+        for (let i = 0; i < colCount; i++) {
+            widths[i] = Math.floor(floors[i] + (widths[i] - floors[i]) * ratio);
+        }
     }
     widths.forEach((w, i) => { ws.getColumn(i + 1).width = w; });
 
@@ -6964,7 +6808,7 @@ app.get("/export/lapdat", async (req, res) => {
         totalValue1.alignment = { horizontal: 'right', vertical: 'middle' };
 
         // Tự cân chỉnh cột/hàng + bản in A4 dọc
-        fitLapDatSheetForPrint(sheet1, { headerRow: 6, orientation: 'portrait' });
+        fitSheetForPrint(sheet1, { headerRow: 6, orientation: 'portrait' });
 
         // Sheet 2: Phân bổ khoán
         const sheet2 = workbook.addWorksheet('Phan_bo_khoan');
@@ -7093,7 +6937,7 @@ app.get("/export/lapdat", async (req, res) => {
         });
 
         // Tự cân chỉnh cột/hàng + bản in A4 ngang
-        fitLapDatSheetForPrint(sheet2, { headerRow: 6, orientation: 'landscape' });
+        fitSheetForPrint(sheet2, { headerRow: 6, orientation: 'landscape' });
 
         // Thiết lập response header
         const fileName = `BC_khoan_LD_${hoTen || manv || 'unknown'}_${thang || ''}_${nam || ''}.xlsx`;
