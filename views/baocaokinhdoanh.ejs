@@ -1,543 +1,661 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Báo Cáo Kinh Doanh</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.8.1/font/bootstrap-icons.css">
-    <style>
-        .card-header {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-        }
-        .table-header {
-            background-color: #2c3e50;
-            color: white;
-        }
-        .quarter-row {
-            background-color: #e8f4fd;
-            font-weight: bold;
-        }
-        .total-row {
-            background-color: #2ecc71;
-            color: white;
-            font-weight: bold;
-        }
-        .number-cell {
-            text-align: right;
-            font-family: 'Courier New', monospace;
-        }
-        .sticky-header {
-            position: sticky;
-            top: 0;
-            z-index: 100;
-            background: white;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-        }
-        .pagination-container {
-            display: flex;
-            justify-content: center;
-            margin-top: 20px;
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Báo cáo kinh doanh – <%= m.period.label %></title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.8.1/font/bootstrap-icons.css">
+<style>
+  :root {
+    --surface: #ffffff; --page: #f5f6f8; --ink: #191919; --ink-2: #666666;
+    --grid: #e7e7e7; --axis: #c2c2c2; --border: rgba(11,11,11,0.10);
+    --s1: #257de0; --s2: #f47230; --muted-series: #b5b5b5; --track: #cce3fd;
+    --good: #0aac23; --good-text: #006c10; --warning: #fbb315; --serious: #f18a59; --critical: #dc3c3d;
+    --head: #2c3e50;
+  }
+  body { background: var(--page); color: var(--ink); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 14px; }
+  .topbar { background: var(--head); color: #fff; }
+  .topbar h1 { font-size: 1.25rem; margin: 0; font-weight: 600; }
+  .topbar .sub { color: #c9d3dd; font-size: .85rem; }
+  .filters { background: var(--surface); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 50; }
+  .filters .form-select, .filters .btn { font-size: .85rem; }
+  .secnav a { color: var(--ink-2); text-decoration: none; font-size: .82rem; padding: .25rem .55rem; border-radius: 999px; white-space: nowrap; }
+  .secnav a:hover { background: #eef3fb; color: var(--ink); }
+  section { scroll-margin-top: 120px; }
+  .card-x { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px; height: 100%; }
+  .sec-title { display: flex; align-items: baseline; gap: .6rem; flex-wrap: wrap; margin: 28px 0 12px; }
+  .sec-title h2 { font-size: 1.05rem; font-weight: 600; margin: 0; }
+  .sec-title .hint { color: var(--ink-2); font-size: .82rem; }
+  .role { display: inline-block; font-size: .7rem; padding: 1px 7px; border-radius: 999px; background: #eef1f5; color: #3d4a57; margin-left: 2px; }
+  .tile-label { color: var(--ink-2); font-size: .8rem; margin-bottom: 2px; }
+  .tile-value { font-size: 1.6rem; font-weight: 600; line-height: 1.2; }
+  .hero { font-size: 3rem; font-weight: 600; line-height: 1.05; }
+  .tile-sub { color: var(--ink-2); font-size: .8rem; margin-top: 4px; }
+  .delta { font-weight: 600; font-size: .82rem; }
+  .delta.up-good { color: var(--good-text); } .delta.down-bad { color: #b42324; } .muted { color: var(--ink-2); }
+  .meter { position: relative; height: 8px; background: var(--track); border-radius: 999px; margin-top: 8px; min-width: 70px; }
+  .meter-fill { height: 100%; border-radius: 999px; background: var(--s1); }
+  .meter-fill.warn { background: var(--warning); } .meter-fill.bad { background: var(--critical); } .meter-fill.ok { background: var(--s1); }
+  .meter-time { position: absolute; top: -3px; width: 2px; height: 14px; background: var(--ink); border-radius: 1px; }
+  .insight { border: 1px solid var(--border); border-left-width: 4px; border-radius: 8px; padding: 10px 14px; background: var(--surface); margin-bottom: 8px; }
+  .insight.critical { border-left-color: var(--critical); } .insight.serious { border-left-color: var(--serious); }
+  .insight.warning { border-left-color: var(--warning); } .insight.info { border-left-color: var(--s1); } .insight.good { border-left-color: var(--good); }
+  .insight .lv { font-size: .75rem; font-weight: 600; }
+  .insight.critical .lv i { color: var(--critical); } .insight.serious .lv i { color: var(--serious); } .insight.warning .lv i { color: #d28e05; }
+  .insight.info .lv i { color: var(--s1); } .insight.good .lv i { color: var(--good); }
+  .insight .ttl { font-weight: 600; } .insight .act { margin-top: 4px; font-size: .85rem; }
+  .insight .act i { color: var(--s1); }
+  table.t { width: 100%; border-collapse: collapse; font-size: .82rem; }
+  table.t th { background: #f0f2f5; color: #3d4a57; font-weight: 600; padding: 6px 8px; border-bottom: 1px solid var(--axis); white-space: nowrap; position: sticky; top: 0; }
+  table.t td { padding: 5px 8px; border-bottom: 1px solid var(--grid); vertical-align: middle; }
+  table.t td.n, table.t th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  table.t tr.total td { font-weight: 600; background: #f7f9fc; }
+  table.t tbody tr:hover td { background: #f7faff; }
+  .tbl-wrap { overflow: auto; max-height: 520px; }
+  .chart-box { position: relative; height: 300px; }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: .8rem; color: var(--ink-2); margin-bottom: 6px; }
+  .legend .sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+  .legend .ln { display: inline-block; width: 16px; height: 0; border-top: 2px solid; margin-right: 5px; vertical-align: 3px; }
+  .legend .ln.dash { border-top-style: dashed; }
+  .btn-link-sm { font-size: .78rem; padding: 0; text-decoration: none; }
+  .tag { font-size: .7rem; padding: 1px 6px; border-radius: 4px; background: #eef1f5; color: #3d4a57; }
+  .tag.warn { background: #fff4d6; color: #7a5200; } .tag.bad { background: #fde3e3; color: #8a1c1c; } .tag.new { background: #e3f0ff; color: #1757ac; }
+  .bucket-bar { display: flex; height: 10px; border-radius: 999px; overflow: hidden; gap: 2px; background: var(--surface); }
+  .empty { color: var(--ink-2); font-size: .85rem; padding: 12px 0; }
+  .defs li { margin-bottom: 4px; }
+  @media print {
+    .filters, .secnav, .no-print, .topbar .btn { display: none !important; }
+    body { background: #fff; font-size: 11px; }
+    .card-x, .insight, section { break-inside: avoid; }
+    .tbl-wrap { max-height: none; overflow: visible; }
+    .collapse:not(.show) { display: none !important; }
+  }
+</style>
 </head>
 <body>
-    <div class="container-fluid py-4">
-        <!-- Header -->
-        <div class="row mb-4 sticky-header">
-            <div class="col-12">
-                <div class="card shadow">
-                    <div class="card-header d-flex justify-content-between align-items-center">
-                        <h4 class="mb-0"><i class="bi bi-graph-up"></i> BÁO CÁO KINH DOANH</h4>
-                        <div>
-                            <a href="/export/baocaokinhdoanh" class="btn btn-success btn-sm">
-                                <i class="bi bi-file-excel"></i> Xuất Excel
-                            </a>
-                            <button class="btn btn-primary btn-sm" onclick="window.print()">
-                                <i class="bi bi-printer"></i> In báo cáo
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
+<%
+  const P = m.period, O = m.overview;
+  const LV = { critical: ['bi-x-octagon-fill', 'Nghiêm trọng'], serious: ['bi-exclamation-triangle-fill', 'Cần xử lý'], warning: ['bi-exclamation-circle-fill', 'Lưu ý'], info: ['bi-info-circle-fill', 'Thông tin'], good: ['bi-check-circle-fill', 'Tốt'] };
+  const isNum = (v) => typeof v === 'number' && isFinite(v);
+  function delta(r, upGood, vs) {
+    if (!isNum(r)) return `<span class="delta muted">–</span> <span class="muted">${vs || ''}</span>`;
+    const good = r === 0 ? null : (r > 0) === upGood;
+    const cls = good === null ? 'muted' : good ? 'up-good' : 'down-bad';
+    const icon = r > 0 ? 'bi-arrow-up-right' : r < 0 ? 'bi-arrow-down-right' : 'bi-dash';
+    return `<span class="delta ${cls}"><i class="bi ${icon}"></i> ${fmt.delta(r)}</span> <span class="muted">${vs || ''}</span>`;
+  }
+  function meter(pct, basis, timeShare) {
+    if (!isNum(pct)) return '';
+    const b = isNum(basis) ? basis : pct;
+    const cls = b >= 0.85 ? 'ok' : b >= 0.7 ? 'warn' : 'bad';
+    const t = isNum(timeShare) ? `<div class="meter-time" style="left:calc(${Math.min(100, timeShare * 100).toFixed(1)}% - 1px)" title="Thời gian đã qua của kỳ"></div>` : '';
+    return `<div class="meter" role="img" aria-label="Đạt ${fmt.pct(pct)} kế hoạch"><div class="meter-fill ${cls}" style="width:${Math.min(100, Math.max(0, pct * 100)).toFixed(1)}%"></div>${t}</div>`;
+  }
+  const money = (v) => isNum(v) ? fmt.money(v) : '–';
+  const pctv = (v, d) => fmt.pct(v, d);
+  const lfl = P.inProgress ? ` (cùng ${P.elapsedDays} ngày đầu kỳ)` : '';
+  const scope = (m.nvFilter ? m.nvFilter.ten : 'Toàn phòng kinh doanh') + ' · ' + m.mangLabel;
+  const timeShare = P.inProgress ? P.timeShare : null;
+%>
 
-        <!-- BẢNG 1 -->
-        <div class="row mb-5">
-            <div class="col-12">
-                <div class="card shadow">
-                    <div class="card-header">
-                        <h5 class="mb-0">BẢNG 1: TỔNG HỢP DOANH SỐ THEO NĂM/MẢNG SẢN PHẨM</h5>
-                    </div>
-                    <div class="card-body">
-                        <div class="table-responsive">
-                            <table class="table table-bordered table-hover">
-                                <thead class="table-header">
-                                    <tr>
-                                        <th rowspan="2">Quý/Tháng</th>
-                                        <th colspan="3" class="text-center"><%= currentYear - 2 %></th>
-                                        <th colspan="3" class="text-center"><%= currentYear - 1 %></th>
-                                        <th colspan="3" class="text-center"><%= currentYear %></th>
-                                    </tr>
-                                    <tr>
-                                        <% for(let i = 0; i < 3; i++) { %>
-                                            <th>Mảng Nhựa</th>
-                                            <th>Mảng Nhôm</th>
-                                            <th>Tổng</th>
-                                        <% } %>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    <% table1.forEach(row => { %>
-                                        <tr class="<%= row.isQuarter ? 'quarter-row' : '' %><%= row.isTotal ? 'total-row' : '' %>">
-                                            <td><strong><%= row.label %></strong></td>
-                                            <% row.years.forEach(yearData => { %>
-                                                <td class="number-cell"><%= formatNumber2(yearData.nhua) %></td>
-                                                <td class="number-cell"><%= formatNumber2(yearData.nhom) %></td>
-                                                <td class="number-cell"><strong><%= formatNumber2(yearData.tong) %></strong></td>
-                                            <% }); %>
-                                        </tr>
-                                    <% }); %>
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- BẢNG 2 -->
-        <div class="row mb-5">
-            <div class="col-12">
-                <div class="card shadow">
-                    <div class="card-header">
-                        <h5 class="mb-0">BẢNG 2: TỔNG HỢP DOANH SỐ THEO NHÂN VIÊN KINH DOANH NĂM <%= currentYear %></h5>
-                    </div>
-                    <div class="card-body">
-                        <div class="table-responsive">
-                            <table class="table table-bordered table-hover">
-                                <thead class="table-header">
-                                    <tr>
-                                        <th>Quý/Tháng</th>
-                                        <% table2.employeeList.forEach(emp => { %>
-                                            <th><%= emp %></th>
-                                        <% }); %>
-                                        <th>Tổng Quý/Tháng</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    <% table2.data.forEach(row => { %>
-                                        <tr class="<%= row.isQuarter ? 'quarter-row' : '' %><%= row.isTotal ? 'total-row' : '' %>">
-                                            <td><strong><%= row.label %></strong></td>
-                                            <% row.employees.forEach(emp => { %>
-                                                <td class="number-cell"><%= formatNumber2(emp.doanhSo) %></td>
-                                            <% }); %>
-                                            <td class="number-cell"><strong><%= formatNumber2(row.tongQuy) %></strong></td>
-                                        </tr>
-                                    <% }); %>
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- BẢNG 3 -->
-        <div class="row mb-5">
-            <div class="col-12">
-                <div class="card shadow">
-                    <div class="card-header d-flex justify-content-between align-items-center">
-                        <h5 class="mb-0">BẢNG 3: BÁO CÁO DOANH SỐ THEO ĐƠN CHI TIẾT</h5>
-                        <div>
-                            <form class="row g-2" method="GET">
-                                <div class="col-auto">
-                                    <select name="filterType" class="form-select form-select-sm">
-                                        <option value="ngay" <%= filterType === 'ngay' ? 'selected' : '' %>>Theo ngày</option>
-                                        <option value="thang" <%= filterType === 'thang' ? 'selected' : '' %>>Theo tháng</option>
-                                        <option value="nam" <%= filterType === 'nam' ? 'selected' : '' %>>Theo năm</option>
-                                    </select>
-                                </div>
-                                
-                                <% if (filterType === 'ngay') { %>
-                                    <div class="col-auto">
-                                        <input type="number" name="filterDay" class="form-control form-control-sm" 
-                                               placeholder="Ngày" value="<%= filterDay || '' %>" min="1" max="31">
-                                    </div>
-                                <% } %>
-                                
-                                <% if (filterType !== 'nam') { %>
-                                    <div class="col-auto">
-                                        <select name="filterMonth" class="form-select form-select-sm">
-                                            <% for(let m = 1; m <= 12; m++) { %>
-                                                <option value="<%= m %>" <%= parseInt(filterMonth) === m ? 'selected' : '' %>>
-                                                    Tháng <%= m %>
-                                                </option>
-                                            <% } %>
-                                        </select>
-                                    </div>
-                                <% } %>
-                                
-                                <div class="col-auto">
-                                    <select name="filterYear" class="form-select form-select-sm">
-                                        <% for(let y = currentYear - 5; y <= currentYear; y++) { %>
-                                            <option value="<%= y %>" <%= parseInt(filterYear) === y ? 'selected' : '' %>>
-                                                Năm <%= y %>
-                                            </option>
-                                        <% } %>
-                                    </select>
-                                </div>
-                                
-                                <div class="col-auto">
-                                    <button type="submit" class="btn btn-primary btn-sm">
-                                        <i class="bi bi-search"></i> Lấy báo cáo
-                                    </button>
-                                </div>
-                            </form>
-                        </div>
-                    </div>
-                    <div class="card-body">
-                        <div class="table-responsive">
-                            <table class="table table-bordered table-hover">
-                                <thead class="table-header">
-                                    <tr>
-                                        <th>STT</th>
-                                        <th>Ngày duyệt đơn</th>
-                                        <th>Mã đơn hàng</th>
-                                        <th>Loại khách</th>
-                                        <th>Khách hàng ID</th>
-                                        <th>Tên công ty/Khách hàng</th>
-                                        <th>Địa chỉ trụ sở</th>
-                                        <th>Tỉnh</th>
-                                        <th>Tên Người liên hệ</th>
-                                        <th>Số điện thoại</th>
-                                        <th>Nhóm sản phẩm</th>
-                                        <th>Loại đơn hàng</th>
-                                        <th>Nhóm sản xuất</th>
-                                        <th>Doanh số thực lĩnh</th>
-                                        <th>Kinh doanh</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    <% if (table3.length === 0) { %>
-                                        <tr>
-                                            <td colspan="15" class="text-center">Không có dữ liệu</td>
-                                        </tr>
-                                    <% } else { %>
-                                        <% table3.forEach(item => { %>
-                                            <tr>
-                                                <td><%= item.stt %></td>
-                                                <td><%= item.ngayDuyet %></td>
-                                                <td><%= item.maDonHang %></td>
-                                                <td><%= item.loaiKhach %></td>
-                                                <td><%= item.khachHangID %></td>
-                                                <td><%= item.tenKhachHang %></td>
-                                                <td><%= item.diaChi %></td>
-                                                <td><%= item.tinh %></td>
-                                                <td><%= item.nguoiLienHe %></td>
-                                                <td><%= item.soDienThoai %></td>
-                                                <td><%= item.nhomSanPham %></td>
-                                                <td><%= item.loaiDonHang %></td>
-                                                <td><%= item.nhomSanXuat %></td>
-                                                <td class="number-cell"><%= formatNumber2(item.doanhSo) %></td>
-                                                <td><%= item.kinhDoanh %></td>
-                                            </tr>
-                                        <% }); %>
-                                    <% } %>
-                                </tbody>
-                            </table>
-                        </div>
-                        
-                        <!-- Pagination -->
-                        <% if (table3TotalPages > 1) { %>
-                            <div class="pagination-container">
-                                <nav>
-                                    <ul class="pagination">
-                                        <% for(let p = 1; p <= table3TotalPages; p++) { %>
-                                            <li class="page-item <%= table3CurrentPage === p ? 'active' : '' %>">
-                                                <a class="page-link" href="?page=<%= p %>&filterType=<%= filterType %>&filterMonth=<%= filterMonth %>&filterYear=<%= filterYear %>"><%= p %></a>
-                                            </li>
-                                        <% } %>
-                                    </ul>
-                                </nav>
-                            </div>
-                        <% } %>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- BẢNG 4 -->
-        <div class="row mb-5">
-            <div class="col-12">
-                <div class="card shadow">
-                    <div class="card-header d-flex justify-content-between align-items-center">
-                        <h5 class="mb-0">BẢNG 4: BÁO CÁO DOANH SỐ THEO DÒNG SẢN PHẨM</h5>
-                        <div>
-                            <form class="row g-2" method="GET">
-                                <div class="col-auto">
-                                    <select name="productYear" class="form-select form-select-sm">
-                                        <% for(let y = currentYear - 5; y <= currentYear; y++) { %>
-                                            <option value="<%= y %>" <%= parseInt(productYear) === y ? 'selected' : '' %>>
-                                                Năm <%= y %>
-                                            </option>
-                                        <% } %>
-                                    </select>
-                                </div>
-                                <div class="col-auto">
-                                    <button type="submit" class="btn btn-primary btn-sm">
-                                        <i class="bi bi-search"></i> Lấy báo cáo
-                                    </button>
-                                </div>
-                            </form>
-                        </div>
-                    </div>
-                    <div class="card-body">
-                        <div class="table-responsive">
-                            <table class="table table-bordered table-hover">
-                                <thead class="table-header">
-                                    <tr>
-                                        <th rowspan="2">Quý/Tháng</th>
-                                        <% table4.productGroups.forEach(group => { %>
-                                            <th colspan="1"><%= group %></th>
-                                        <% }); %>
-                                        <th rowspan="2">Tổng tháng/quý</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    <% table4.data.forEach(row => { %>
-                                        <tr class="<%= row.isQuarter ? 'quarter-row' : '' %><%= row.isTotal ? 'total-row' : '' %>">
-                                            <td><strong><%= row.label %></strong></td>
-                                            <% row.products.forEach(product => { %>
-                                                <td class="number-cell"><%= formatNumber2(product.doanhSo) %></td>
-                                            <% }); %>
-                                            <td class="number-cell"><strong><%= formatNumber2(row.tongThang) %></strong></td>
-                                        </tr>
-                                    <% }); %>
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- BẢNG 5 -->
-<div class="row mb-5">
-    <div class="col-12">
-        <div class="card shadow">
-            <div class="card-header d-flex justify-content-between align-items-center">
-                <h5 class="mb-0">BẢNG 5: BÁO CÁO DOANH SỐ MẢNG SẢN PHẨM/NHÂN VIÊN KINH DOANH</h5>
-                <div>
-                    <form class="row g-2" method="GET">
-                        <div class="col-auto">
-                            <select name="employeeMonth" class="form-select form-select-sm">
-                                <option value="0">Tất cả tháng</option>
-                                <% for(let m = 1; m <= 12; m++) { %>
-                                    <option value="<%= m %>" <%= parseInt(employeeMonth) === m ? 'selected' : '' %>>
-                                        Tháng <%= m %>
-                                    </option>
-                                <% } %>
-                            </select>
-                        </div>
-                        <div class="col-auto">
-                            <select name="employeeYear" class="form-select form-select-sm">
-                                <% for(let y = currentYear - 5; y <= currentYear; y++) { %>
-                                    <option value="<%= y %>" <%= parseInt(employeeYear) === y ? 'selected' : '' %>>
-                                        Năm <%= y %>
-                                    </option>
-                                <% } %>
-                            </select>
-                        </div>
-                        <div class="col-auto">
-                            <button type="submit" class="btn btn-primary btn-sm">
-                                <i class="bi bi-search"></i> Lấy báo cáo
-                            </button>
-                        </div>
-                    </form>
-                </div>
-            </div>
-            <div class="card-body">
-                <% table5.periods.forEach(period => { %>
-                    <h6 class="bg-light p-2 mb-3"><%= period.label %></h6>
-                    <div class="table-responsive mb-4">
-                        <table class="table table-bordered table-hover">
-                            <thead class="table-header">
-                                <tr>
-                                    <th>Nhân viên</th>
-                                    <% table5.productGroups.forEach(group => { %>
-                                        <th><%= group %></th>
-                                    <% }); %>
-                                    <th>Tổng Nhựa</th>
-                                    <th>Tổng Nhôm</th>
-                                    <th>Tổng</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <% period.data.forEach(empData => { %>
-                                    <tr>
-                                        <td><%= empData.employee %></td>
-                                        <% table5.productGroups.forEach(group => { %>
-                                            <td class="number-cell"><%= formatNumber2(empData.products[group]) %></td>
-                                        <% }); %>
-                                        <td class="number-cell"><strong><%= formatNumber2(empData.tongNhua) %></strong></td>
-                                        <td class="number-cell"><strong><%= formatNumber2(empData.tongNhom) %></strong></td>
-                                        <td class="number-cell"><strong><%= formatNumber2(empData.tong) %></strong></td>
-                                    </tr>
-                                <% }); %>
-                            </tbody>
-                        </table>
-                    </div>
-                <% }); %>
-            </div>
-        </div>
+<!-- Tiêu đề -->
+<div class="topbar py-3">
+  <div class="container-fluid px-4 d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <div>
+      <h1><i class="bi bi-graph-up-arrow"></i> Báo cáo kinh doanh · <%= m.period.label %></h1>
+      <div class="sub">
+        <%= scope %>
+        <% if (P.inProgress) { %> · Kỳ đang chạy: đã qua <%= P.elapsedDays %>/<%= P.totalDays %> ngày (tính đến <%= fmt.date(P.elapsedEnd) %>)<% } %>
+        · Dữ liệu lúc <%= m.loadedAt.toLocaleTimeString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit' }) %>
+      </div>
     </div>
+    <div class="d-flex gap-2">
+      <a class="btn btn-success btn-sm" href="/export/baocaokinhdoanh?<%= qs() %>"><i class="bi bi-file-earmark-excel"></i> Xuất Excel</a>
+      <button class="btn btn-light btn-sm" onclick="window.print()"><i class="bi bi-printer"></i> In</button>
+    </div>
+  </div>
 </div>
 
-        <!-- BẢNG 6 -->
-        <div class="row">
-            <div class="col-12">
-                <div class="card shadow">
-                    <div class="card-header d-flex justify-content-between align-items-center">
-                        <h5 class="mb-0">BẢNG 6: BÁO CÁO DANH SÁCH HỦY ĐƠN HÀNG</h5>
-                        <div>
-                            <form class="row g-2" method="GET">
-                                <div class="col-auto">
-                                    <select name="cancelMonth" class="form-select form-select-sm">
-                                        <option value="0">Tất cả tháng</option>
-                                        <% for(let m = 1; m <= 12; m++) { %>
-                                            <option value="<%= m %>" <%= parseInt(cancelMonth) === m ? 'selected' : '' %>>
-                                                Tháng <%= m %>
-                                            </option>
-                                        <% } %>
-                                    </select>
-                                </div>
-                                <div class="col-auto">
-                                    <select name="cancelYear" class="form-select form-select-sm">
-                                        <% for(let y = currentYear - 5; y <= currentYear; y++) { %>
-                                            <option value="<%= y %>" <%= parseInt(cancelYear) === y ? 'selected' : '' %>>
-                                                Năm <%= y %>
-                                            </option>
-                                        <% } %>
-                                    </select>
-                                </div>
-                                <div class="col-auto">
-                                    <button type="submit" class="btn btn-primary btn-sm">
-                                        <i class="bi bi-search"></i> Lấy báo cáo
-                                    </button>
-                                </div>
-                            </form>
-                        </div>
-                    </div>
-                    <div class="card-body">
-                        <div class="table-responsive">
-                            <table class="table table-bordered table-hover">
-                                <thead class="table-header">
-                                    <tr>
-                                        <th>STT</th>
-                                        <th>Khách hàng ID</th>
-                                        <th>Tên đầy đủ</th>
-                                        <th>Tên người liên hệ</th>
-                                        <th>Điện thoại liên hệ</th>
-                                        <th>Địa chỉ thực hiện</th>
-                                        <th>Mã đơn hàng</th>
-                                        <th>Hết hàng</th>
-                                        <th>Giá trị hủy</th>
-                                        <th>Lý do hủy ghi nhận</th>
-                                        <th>Ngày tháng hủy</th>
-                                        <th>Khối lượng SP hủy</th>
-                                        <th>Ghi chú</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    <% if (table6.length === 0) { %>
-                                        <tr>
-                                            <td colspan="13" class="text-center">Không có dữ liệu</td>
-                                        </tr>
-                                    <% } else { %>
-                                        <% table6.forEach(item => { %>
-                                            <tr>
-                                                <td><%= item.stt %></td>
-                                                <td><%= item.khachHangID %></td>
-                                                <td><%= item.tenDayDu %></td>
-                                                <td><%= item.nguoiLienHe %></td>
-                                                <td><%= item.dienThoai %></td>
-                                                <td><%= item.diaChiThucHien %></td>
-                                                <td><%= item.maDonHang %></td>
-                                                <td>
-                                                    <select class="form-select form-select-sm" onchange="updateCancelReason(this, '<%= item.maDonHang %>')">
-                                                        <option value="">Chọn lý do</option>
-                                                        <option value="Hết hàng">Hết hàng</option>
-                                                        <option value="Không đáp ứng tiến độ mua hàng">Không đáp ứng tiến độ mua hàng</option>
-                                                        <option value="Không đáp ứng tiến độ sản xuất">Không đáp ứng tiến độ sản xuất</option>
-                                                        <option value="lỗi sản xuất">Lỗi sản xuất</option>
-                                                        <option value="lỗi kỹ thuật vẽ">Lỗi kỹ thuật vẽ</option>
-                                                        <option value="lỗi kỹ thuật lắp đặt">Lỗi kỹ thuật lắp đặt</option>
-                                                        <option value="lỗi giao vận">Lỗi giao vận</option>
-                                                    </select>
-                                                </td>
-                                                <td class="number-cell"><%= formatNumber2(item.giaTriHuy) %></td>
-                                                <td><%= item.lyDoHuy %></td>
-                                                <td><%= item.ngayThangHuy %></td>
-                                                <td>
-                                                    <input type="number" class="form-control form-control-sm" 
-                                                           value="<%= item.khoiLuongSPHuy %>"
-                                                           onchange="updateCancelQuantity(this, '<%= item.maDonHang %>')">
-                                                </td>
-                                                <td>
-                                                    <input type="text" class="form-control form-control-sm" 
-                                                           placeholder="Nhập ghi chú"
-                                                           onchange="updateCancelNote(this, '<%= item.maDonHang %>')">
-                                                </td>
-                                            </tr>
-                                        <% }); %>
-                                    <% } %>
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
+<!-- Bộ lọc: một hàng, áp dụng cho toàn bộ báo cáo -->
+<div class="filters py-2">
+  <div class="container-fluid px-4">
+    <form method="GET" class="d-flex flex-wrap gap-2 align-items-center" id="filterForm">
+      <select name="ky" class="form-select form-select-sm w-auto" id="ky">
+        <option value="thang" <%= m.filters.ky === 'thang' ? 'selected' : '' %>>Theo tháng</option>
+        <option value="quy" <%= m.filters.ky === 'quy' ? 'selected' : '' %>>Theo quý</option>
+        <option value="nam" <%= m.filters.ky === 'nam' ? 'selected' : '' %>>Theo năm</option>
+      </select>
+      <select name="thang" class="form-select form-select-sm w-auto" id="selThang" <%= m.filters.ky !== 'thang' ? 'hidden' : '' %>>
+        <% for (let i = 1; i <= 12; i++) { %><option value="<%= i %>" <%= +m.filters.thang === i ? 'selected' : '' %>>Tháng <%= i %></option><% } %>
+      </select>
+      <select name="quy" class="form-select form-select-sm w-auto" id="selQuy" <%= m.filters.ky !== 'quy' ? 'hidden' : '' %>>
+        <% for (let i = 1; i <= 4; i++) { %><option value="<%= i %>" <%= +m.filters.quy === i ? 'selected' : '' %>>Quý <%= i %></option><% } %>
+      </select>
+      <select name="nam" class="form-select form-select-sm w-auto">
+        <% for (let y = m.today.getFullYear(); y >= m.today.getFullYear() - 4; y--) { %><option value="<%= y %>" <%= +m.filters.nam === y ? 'selected' : '' %>>Năm <%= y %></option><% } %>
+      </select>
+      <select name="nv" class="form-select form-select-sm w-auto" style="max-width:240px">
+        <option value="all">Tất cả nhân viên</option>
+        <% m.nhanVienList.forEach(nv => { %><option value="<%= nv.key %>" <%= m.filters.nv === nv.key ? 'selected' : '' %>><%= nv.ten %></option><% }) %>
+      </select>
+      <select name="mang" class="form-select form-select-sm w-auto">
+        <option value="all" <%= m.filters.mang === 'all' ? 'selected' : '' %>>Tất cả mảng</option>
+        <option value="nhua" <%= m.filters.mang === 'nhua' ? 'selected' : '' %>>Mảng nhựa PVC</option>
+        <option value="nhom" <%= m.filters.mang === 'nhom' ? 'selected' : '' %>>Mảng nhôm kính</option>
+      </select>
+      <button class="btn btn-primary btn-sm" type="submit"><i class="bi bi-funnel"></i> Xem báo cáo</button>
+      <a class="btn btn-outline-secondary btn-sm" href="?<%= qs({ refresh: 1 }) %>" title="Đọc lại dữ liệu mới nhất từ Google Sheets"><i class="bi bi-arrow-clockwise"></i> Làm mới dữ liệu</a>
+    </form>
+    <nav class="secnav d-flex flex-wrap gap-1 mt-2">
+      <a href="#tong-quan">Tổng quan</a><a href="#nhan-dinh">Nhận định & đề xuất</a><a href="#xu-huong">Xu hướng</a>
+      <a href="#nhan-vien">Nhân viên</a><a href="#khach-hang">Khách hàng</a><a href="#bao-gia">Báo giá & phễu</a>
+      <a href="#san-pham">Sản phẩm</a><a href="#huy-don">Hủy đơn</a><a href="#cong-no">Công nợ</a><a href="#chi-tiet">Chi tiết đơn</a><a href="#dinh-nghia">Cách tính</a>
+    </nav>
+  </div>
+</div>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
-    <script>
-        // Hàm định dạng số (client-side)
-        function formatNumber2(num) {
-            return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-        }
-        
-        // Cập nhật lý do hủy
-        function updateCancelReason(select, maDonHang) {
-            console.log(`Cập nhật lý do hủy cho đơn ${maDonHang}: ${select.value}`);
-            // Gửi API cập nhật
-        }
-        
-        // Cập nhật số lượng hủy
-        function updateCancelQuantity(input, maDonHang) {
-            console.log(`Cập nhật số lượng hủy cho đơn ${maDonHang}: ${input.value}`);
-        }
-        
-        // Cập nhật ghi chú
-        function updateCancelNote(input, maDonHang) {
-            console.log(`Cập nhật ghi chú cho đơn ${maDonHang}: ${input.value}`);
-        }
-        
-        // Tự động cập nhật ngày khi thay đổi loại filter
-        document.querySelector('select[name="filterType"]').addEventListener('change', function() {
-            if (this.value === 'nam') {
-                document.querySelector('select[name="filterMonth"]').closest('.col-auto').style.display = 'none';
-                document.querySelector('input[name="filterDay"]')?.closest('.col-auto').style.display = 'none';
-            } else if (this.value === 'thang') {
-                document.querySelector('select[name="filterMonth"]').closest('.col-auto').style.display = 'block';
-                document.querySelector('input[name="filterDay"]')?.closest('.col-auto').style.display = 'none';
-            } else {
-                document.querySelector('select[name="filterMonth"]').closest('.col-auto').style.display = 'block';
-                document.querySelector('input[name="filterDay"]')?.closest('.col-auto').style.display = 'block';
-            }
+<div class="container-fluid px-4 pb-5">
+
+<!-- ===================== TỔNG QUAN ===================== -->
+<section id="tong-quan">
+  <div class="sec-title"><h2>Tổng quan</h2><span class="role">TGĐ</span><span class="role">TP Kinh doanh</span>
+    <span class="hint">So sánh với <%= P.prev.label.toLowerCase() %><%= P.ky !== 'nam' ? ' và ' + P.yoy.label.toLowerCase() : '' %><%= lfl %></span></div>
+  <div class="row g-3">
+    <div class="col-xl-4 col-lg-6">
+      <div class="card-x">
+        <div class="tile-label">Doanh số thực ký</div>
+        <div class="hero"><%= fmt.short(O.revenue.value) %></div>
+        <div class="mt-1"><%- delta(O.deltaPrev, true, 'so với ' + P.prev.label.toLowerCase()) %></div>
+        <% if (P.ky !== 'nam') { %><div><%- delta(O.deltaYoY, true, 'so với cùng kỳ ' + P.yoy.label.toLowerCase()) %></div><% } %>
+        <% if (m.kpiApplicable && O.target > 0) { %>
+          <div class="tile-sub mt-2">Kế hoạch <strong><%= fmt.short(O.target) %></strong> · đạt <strong><%= pctv(O.kpiPct) %></strong>
+            <% if (P.inProgress) { %> · dự báo cuối kỳ <strong><%= pctv(O.forecastPct) %></strong><% } %></div>
+          <%- meter(O.kpiPct, P.inProgress ? O.forecastPct : O.kpiPct, timeShare) %>
+          <% if (P.inProgress) { %><div class="tile-sub">Vạch đen = thời gian đã qua (<%= pctv(P.timeShare) %>). <% if (O.neededPerDay > 0) { %>Cần <strong><%= fmt.short(O.neededPerDay) %>/ngày</strong> trong <%= O.remainingDays %> ngày còn lại.<% } %></div><% } %>
+        <% } else if (m.mangLabel !== 'Tất cả mảng' && m.hasKpiData) { %>
+          <div class="tile-sub mt-2">Kế hoạch không tách theo mảng nên không so sánh khi lọc mảng.</div>
+        <% } %>
+      </div>
+    </div>
+    <div class="col-xl-8 col-lg-6">
+      <div class="row g-3">
+        <div class="col-md-4 col-6"><div class="card-x">
+          <div class="tile-label">Số đơn hàng</div><div class="tile-value"><%= O.revenue.count %></div>
+          <div class="tile-sub">TB <%= fmt.short(O.revenue.avg) %>/đơn</div>
+          <div><%- delta(O.avgDeltaYoY, true, 'giá trị TB vs cùng kỳ') %></div>
+        </div></div>
+        <div class="col-md-4 col-6"><div class="card-x">
+          <div class="tile-label">Tỷ lệ chốt báo giá</div><div class="tile-value"><%= pctv(O.conv.rate) %></div>
+          <div class="tile-sub"><%= O.conv.won %>/<%= O.conv.created %> báo giá tạo trong kỳ</div>
+          <div class="tile-sub">Kỳ trước <%= pctv(O.convPrev.rate) %><% if (O.conv.cycleAvg !== null) { %> · chốt TB <%= Math.round(O.conv.cycleAvg) %> ngày<% } %></div>
+        </div></div>
+        <div class="col-md-4 col-6"><div class="card-x">
+          <div class="tile-label">Khách hàng mới</div><div class="tile-value"><%= O.khMoi %></div>
+          <div class="tile-sub">Kỳ trước <%= O.khMoiPrev %></div>
+        </div></div>
+        <div class="col-md-4 col-6"><div class="card-x">
+          <div class="tile-label">Báo giá đang mở (≤ 60 ngày)</div><div class="tile-value"><%= fmt.short(O.pipelineValue) %></div>
+          <div class="tile-sub"><%= O.pipelineCount %> báo giá · <%= O.pendingCount %> đơn chờ duyệt (<%= fmt.short(O.pendingValue) %>)</div>
+          <% if (O.staleCount) { %><div class="tile-sub"><span class="tag warn"><%= O.staleCount %> báo giá treo</span></div><% } %>
+        </div></div>
+        <div class="col-md-4 col-6"><div class="card-x">
+          <div class="tile-label">Hủy đơn</div><div class="tile-value"><%= fmt.short(O.cancelValue) %></div>
+          <div class="tile-sub"><%= O.cancelCount %> đơn · <%= pctv(O.cancelRate, 1) %> giá trị</div>
+          <div class="tile-sub">Kỳ trước <%= pctv(O.cancelRatePrev, 1) %></div>
+        </div></div>
+        <div class="col-md-4 col-6"><div class="card-x">
+          <div class="tile-label">Công nợ quá hạn</div>
+          <% if (m.hasDebtData) { %>
+            <div class="tile-value"><%= fmt.short(O.debtOverdueValue) %></div>
+            <div class="tile-sub"><%= O.debtOverdueCount %> đơn · tổng đang theo dõi <%= fmt.short(O.debtTotal) %></div>
+          <% } else { %><div class="tile-value muted">–</div><div class="tile-sub">Chưa có dữ liệu công nợ</div><% } %>
+        </div></div>
+      </div>
+    </div>
+  </div>
+  <div class="row g-3 mt-0">
+    <div class="col-12"><div class="card-x">
+      <div class="d-flex justify-content-between flex-wrap gap-2">
+        <div class="tile-label">Cơ cấu doanh số theo mảng</div>
+        <div class="legend mb-0"><span><span class="sw" style="background:var(--s1)"></span>Nhựa PVC</span><span><span class="sw" style="background:var(--s2)"></span>Nhôm kính</span></div>
+      </div>
+      <% const shN = O.mangShare.nhua || 0, shM = O.mangShare.nhom || 0; %>
+      <% if (O.revenue.value > 0) { %>
+      <div class="d-flex mt-2" style="height:28px;gap:2px" role="img" aria-label="Nhựa PVC <%= pctv(shN) %>, Nhôm kính <%= pctv(shM) %>">
+        <% if (shN > 0) { %><div style="flex:<%= shN %>;background:var(--s1);border-radius:4px;color:#fff;font-size:.8rem;padding:5px 8px;white-space:nowrap;overflow:hidden" title="Nhựa PVC: <%= fmt.money(O.revenue.nhua) %> đ"><%= shN >= 0.12 ? pctv(shN) : '' %></div><% } %>
+        <% if (shM > 0) { %><div style="flex:<%= shM %>;background:var(--s2);border-radius:4px;color:#fff;font-size:.8rem;padding:5px 8px;white-space:nowrap;overflow:hidden" title="Nhôm kính: <%= fmt.money(O.revenue.nhom) %> đ"><%= shM >= 0.12 ? pctv(shM) : '' %></div><% } %>
+      </div>
+      <div class="tile-sub mt-2">Nhựa PVC <strong><%= fmt.short(O.revenue.nhua) %></strong> (<%- delta(O.mangYoY.nhua, true, 'cùng kỳ') %>) · Nhôm kính <strong><%= fmt.short(O.revenue.nhom) %></strong> (<%- delta(O.mangYoY.nhom, true, 'cùng kỳ') %>)</div>
+      <% } else { %><div class="empty">Chưa có doanh số trong kỳ.</div><% } %>
+    </div></div>
+  </div>
+</section>
+
+<!-- ===================== NHẬN ĐỊNH ===================== -->
+<section id="nhan-dinh">
+  <div class="sec-title"><h2>Nhận định & đề xuất</h2><span class="hint">Tự động rút ra từ số liệu, xếp theo mức độ cần xử lý</span></div>
+  <div class="row g-2">
+    <% m.insights.forEach(it => { %>
+      <div class="col-xl-6">
+        <div class="insight <%= it.level %>">
+          <div class="d-flex justify-content-between gap-2">
+            <span class="lv"><i class="bi <%= LV[it.level][0] %>"></i> <%= LV[it.level][1] %></span>
+            <span><% it.audience.forEach(a => { %><span class="role"><%= a %></span><% }) %></span>
+          </div>
+          <div class="ttl mt-1"><%= it.title %></div>
+          <div class="muted" style="font-size:.85rem"><%= it.detail %></div>
+          <% if (it.action) { %><div class="act"><i class="bi bi-arrow-right-circle"></i> <strong>Đề xuất:</strong> <%= it.action %></div><% } %>
+        </div>
+      </div>
+    <% }) %>
+  </div>
+</section>
+
+<!-- ===================== XU HƯỚNG ===================== -->
+<section id="xu-huong">
+  <div class="sec-title"><h2>Xu hướng năm <%= P.year %></h2><span class="role">TGĐ</span><span class="role">TP Kinh doanh</span></div>
+  <div class="row g-3">
+    <div class="col-xl-6"><div class="card-x">
+      <div class="tile-label">Doanh số theo tháng: <%= P.year %> so với <%= P.year - 1 %><%= m.kpiApplicable ? ' và kế hoạch' : '' %></div>
+      <div class="legend"><span><span class="sw" style="background:var(--s1)"></span><%= P.year %></span><span><span class="sw" style="background:var(--muted-series)"></span><%= P.year - 1 %></span><% if (m.kpiApplicable) { %><span><span class="ln" style="border-color:var(--ink-2)"></span>Kế hoạch</span><% } %></div>
+      <div class="chart-box"><canvas id="chMonthly" aria-label="Biểu đồ doanh số theo tháng"></canvas></div>
+    </div></div>
+    <div class="col-xl-6"><div class="card-x">
+      <div class="tile-label">Doanh số lũy kế từ đầu năm</div>
+      <div class="legend"><span><span class="ln" style="border-color:var(--s1)"></span><%= P.year %></span><span><span class="ln" style="border-color:var(--muted-series)"></span><%= P.year - 1 %></span><% if (m.kpiApplicable) { %><span><span class="ln dash" style="border-color:var(--ink-2)"></span>Kế hoạch lũy kế</span><% } %></div>
+      <div class="chart-box"><canvas id="chCum" aria-label="Biểu đồ doanh số lũy kế"></canvas></div>
+    </div></div>
+    <div class="col-xl-6"><div class="card-x">
+      <div class="tile-label">Cơ cấu mảng theo tháng năm <%= P.year %></div>
+      <div class="legend"><span><span class="sw" style="background:var(--s1)"></span>Nhựa PVC</span><span><span class="sw" style="background:var(--s2)"></span>Nhôm kính</span></div>
+      <div class="chart-box"><canvas id="chMang" aria-label="Biểu đồ cơ cấu mảng theo tháng"></canvas></div>
+    </div></div>
+    <div class="col-xl-6"><div class="card-x">
+      <div class="d-flex justify-content-between"><div class="tile-label">Bảng số liệu theo tháng</div></div>
+      <div class="tbl-wrap" style="max-height:330px">
+        <table class="t">
+          <thead><tr><th>Tháng</th><th class="n"><%= P.year %></th><th class="n"><%= P.year - 1 %></th><th class="n">Tăng trưởng</th><% if (m.kpiApplicable) { %><th class="n">Kế hoạch</th><th class="n">% lũy kế KH</th><% } %></tr></thead>
+          <tbody>
+          <% m.months.forEach(x => { %>
+            <tr><td>Tháng <%= x.month %><%= x.partial ? ' *' : '' %></td><td class="n"><%= money(x.value) %></td><td class="n"><%= money(x.lastYear) %></td>
+              <td class="n"><%- x.value === null ? '–' : delta(x.delta, true, '') %></td>
+              <% if (m.kpiApplicable) { %><td class="n"><%= money(x.kpi) %></td><td class="n"><%= x.cum === null ? '–' : pctv(x.cum / (x.cumKpi || NaN)) %></td><% } %></tr>
+          <% }) %>
+          </tbody>
+        </table>
+      </div>
+      <div class="tile-sub">* Tháng đang chạy, số liệu chưa đủ tháng.</div>
+    </div></div>
+  </div>
+</section>
+
+<!-- ===================== NHÂN VIÊN ===================== -->
+<section id="nhan-vien">
+  <div class="sec-title"><h2>Hiệu quả theo nhân viên kinh doanh</h2><span class="role">TP Kinh doanh</span><span class="role">NVKD</span>
+    <span class="hint">Doanh số <%= P.label.toLowerCase() %><%= lfl %>; báo giá đang mở và công nợ tính tại hôm nay</span></div>
+  <div class="card-x">
+    <% if (!m.employees.length) { %><div class="empty">Không có hoạt động trong kỳ.</div><% } else { %>
+    <div class="tbl-wrap">
+      <table class="t">
+        <thead><tr>
+          <th>Nhân viên</th><th class="n">Doanh số</th><th class="n">Tỷ trọng</th>
+          <% if (m.kpiApplicable) { %><th style="min-width:150px">% kế hoạch<%= P.inProgress ? ' (dự báo)' : '' %></th><% } %>
+          <th class="n">Cùng kỳ</th><th class="n">Số đơn</th><th class="n">TB/đơn</th>
+          <th class="n">Báo giá tạo</th><th class="n">Tỷ lệ chốt</th><th class="n">Ngày chốt TB</th>
+          <th class="n">Báo giá mở</th><th class="n">Khách mới</th><th class="n">Hủy</th><th class="n">Nợ quá hạn</th>
+        </tr></thead>
+        <tbody>
+        <% m.employees.forEach(e => { %>
+          <tr>
+            <td><a href="?<%= qs({ nv: e.key }) %>" title="Xem riêng báo cáo của <%= e.ten %>"><%= e.ten %></a></td>
+            <td class="n"><strong><%= money(e.doanhSo) %></strong></td>
+            <td class="n"><%= pctv(e.share) %></td>
+            <% if (m.kpiApplicable) { %><td>
+              <% if (e.kpi > 0) { %><div class="d-flex justify-content-between" style="font-size:.78rem"><span><%= pctv(e.kpiPct) %> / <%= fmt.short(e.kpi) %></span><% if (P.inProgress) { %><span class="muted">→ <%= pctv(e.forecastPct) %></span><% } %></div><%- meter(e.kpiPct, P.inProgress ? e.forecastPct : e.kpiPct, timeShare) %><% } else { %><span class="muted">Chưa có KH</span><% } %>
+            </td><% } %>
+            <td class="n"><%= money(e.cungKy) %><br><%- delta(e.deltaYoY, true, '') %></td>
+            <td class="n"><%= e.soDon %></td>
+            <td class="n"><%= money(e.giaTriTB) %></td>
+            <td class="n"><%= e.baoGiaTao %></td>
+            <td class="n"><%= pctv(e.tyLeChot) %></td>
+            <td class="n"><%= e.chuKyChot === null ? '–' : Math.round(e.chuKyChot) %></td>
+            <td class="n"><%= money(e.pipelineValue) %><% if (e.baoGiaTreo) { %><br><span class="tag warn"><%= e.baoGiaTreo %> treo</span><% } %></td>
+            <td class="n"><%= e.khachMoi %></td>
+            <td class="n"><%= e.huyCount ? e.huyCount + ' · ' + fmt.short(e.huyValue) : '–' %></td>
+            <td class="n"><%- e.congNoQuaHan > 0 ? '<span class="tag bad">' + fmt.short(e.congNoQuaHan) + '</span>' : '–' %></td>
+          </tr>
+        <% }) %>
+        </tbody>
+      </table>
+    </div>
+    <div class="tile-sub mt-2">Bấm tên nhân viên để xem toàn bộ báo cáo của riêng người đó (góc nhìn NVKD). Tỷ lệ chốt = đơn hợp lệ / báo giá tạo trong kỳ.</div>
+    <% } %>
+  </div>
+</section>
+
+<!-- ===================== KHÁCH HÀNG ===================== -->
+<section id="khach-hang">
+  <div class="sec-title"><h2>Khách hàng</h2><span class="role">TGĐ</span><span class="role">TP Kinh doanh</span><span class="role">NVKD</span></div>
+  <div class="row g-3">
+    <div class="col-xl-7"><div class="card-x">
+      <div class="d-flex justify-content-between flex-wrap">
+        <div class="tile-label">Top 10 khách hàng trong kỳ</div>
+        <div class="tile-sub mt-0"><%= m.customers.length %> khách mua hàng · 5 khách lớn nhất chiếm <strong><%= pctv(m.top5Share) %></strong></div>
+      </div>
+      <% if (!m.customers.length) { %><div class="empty">Chưa có khách hàng phát sinh doanh số.</div><% } else { %>
+      <div class="tbl-wrap"><table class="t">
+        <thead><tr><th>#</th><th>Khách hàng</th><th>Loại</th><th>Tỉnh</th><th>Nhân viên</th><th class="n">Doanh số</th><th class="n">Tỷ trọng</th><th class="n">Cùng kỳ</th></tr></thead>
+        <tbody>
+        <% m.customers.slice(0, 10).forEach((c, i) => { %>
+          <tr><td><%= i + 1 %></td><td><%= c.ten %> <% if (c.isNew) { %><span class="tag new">Mới</span><% } %></td><td><%= c.loai %></td><td><%= c.tinh %></td><td><%= c.nv %></td>
+            <td class="n"><%= money(c.value) %></td><td class="n"><%= pctv(c.share, 1) %></td><td class="n"><%= c.cungKy ? money(c.cungKy) : '–' %></td></tr>
+        <% }) %>
+        </tbody>
+      </table></div>
+      <% } %>
+    </div></div>
+    <div class="col-xl-5"><div class="card-x">
+      <div class="tile-label">Theo loại khách</div>
+      <table class="t mb-3"><thead><tr><th>Loại khách</th><th class="n">Số khách</th><th class="n">Doanh số</th><th class="n">Tỷ trọng</th></tr></thead><tbody>
+        <% m.byCustomerType.forEach(g => { %><tr><td><%= g.name %></td><td class="n"><%= g.customers %></td><td class="n"><%= money(g.value) %></td><td class="n"><%= pctv(g.share) %></td></tr><% }) %>
+        <% if (!m.byCustomerType.length) { %><tr><td colspan="4" class="empty">–</td></tr><% } %>
+      </tbody></table>
+      <div class="tile-label">Top tỉnh/thành</div>
+      <table class="t"><thead><tr><th>Tỉnh</th><th class="n">Số khách</th><th class="n">Doanh số</th><th class="n">Tỷ trọng</th></tr></thead><tbody>
+        <% m.byProvince.slice(0, 8).forEach(g => { %><tr><td><%= g.name %></td><td class="n"><%= g.customers %></td><td class="n"><%= money(g.value) %></td><td class="n"><%= pctv(g.share) %></td></tr><% }) %>
+        <% if (!m.byProvince.length) { %><tr><td colspan="4" class="empty">–</td></tr><% } %>
+      </tbody></table>
+    </div></div>
+    <div class="col-12"><div class="card-x">
+      <div class="d-flex justify-content-between flex-wrap">
+        <div class="tile-label"><i class="bi bi-moon"></i> Khách ngủ đông – cần chăm sóc lại</div>
+        <div class="tile-sub mt-0">Có mua trong 12 tháng nhưng không phát sinh đơn quá 90 ngày (tính đến <%= fmt.date(P.elapsedEnd) %>) · <strong><%= m.dormant.length %></strong> khách · <strong><%= fmt.short(m.dormantValue) %></strong> doanh số 12 tháng</div>
+      </div>
+      <% if (!m.dormant.length) { %><div class="empty">Không có khách ngủ đông.</div><% } else { %>
+      <div class="tbl-wrap" style="max-height:360px"><table class="t">
+        <thead><tr><th>Khách hàng</th><th>SĐT/Mã KH</th><th>Loại</th><th>Tỉnh</th><th>NV phụ trách</th><th class="n">Mua gần nhất</th><th class="n">Số ngày</th><th class="n">Doanh số 12 tháng</th></tr></thead>
+        <tbody>
+        <% m.dormant.slice(0, 30).forEach(c => { %>
+          <tr><td><%= c.ten %></td><td><%= c.khId %></td><td><%= c.loai %></td><td><%= c.tinh %></td><td><%= c.nv %></td><td class="n"><%= fmt.date(c.last) %></td>
+            <td class="n"><span class="tag <%= c.idle > 180 ? 'bad' : 'warn' %>"><%= c.idle %></span></td><td class="n"><%= money(c.value12m) %></td></tr>
+        <% }) %>
+        </tbody>
+      </table></div>
+      <% if (m.dormant.length > 30) { %><div class="tile-sub">Hiển thị 30 khách lớn nhất · đầy đủ trong file Excel.</div><% } %>
+      <% } %>
+    </div></div>
+  </div>
+</section>
+
+<!-- ===================== BÁO GIÁ & PHỄU ===================== -->
+<section id="bao-gia">
+  <div class="sec-title"><h2>Báo giá & phễu bán hàng</h2><span class="role">TP Kinh doanh</span><span class="role">NVKD</span><span class="hint">Tại ngày <%= fmt.date(m.today) %></span></div>
+  <div class="row g-3">
+    <div class="col-xl-4"><div class="card-x">
+      <div class="tile-label">Báo giá đang mở theo tuổi</div>
+      <% const qTotal = m.quoteBuckets.reduce((s, b) => s + b.value, 0); %>
+      <table class="t mt-2"><thead><tr><th>Tuổi báo giá</th><th class="n">Số BG</th><th class="n">Giá trị</th><th style="width:30%"></th></tr></thead><tbody>
+        <% m.quoteBuckets.forEach(b => { %>
+          <tr><td><%= b.label %> <% if (b.stale) { %><span class="tag warn">treo</span><% } %></td><td class="n"><%= b.count %></td><td class="n"><%= money(b.value) %></td>
+            <td><div class="meter" style="margin-top:0;background:#eef1f5"><div class="meter-fill <%= b.stale ? 'warn' : 'ok' %>" style="width:<%= qTotal ? (b.value / qTotal * 100).toFixed(1) : 0 %>%"></div></div></td></tr>
+        <% }) %>
+      </tbody></table>
+      <div class="tile-sub mt-2">Báo giá quá 60 ngày thường đã mất hoặc cần báo giá lại – nên đóng để phễu phản ánh đúng cơ hội thật.</div>
+    </div></div>
+    <div class="col-xl-8"><div class="card-x">
+      <div class="tile-label">Báo giá đang theo (≤ 60 ngày) – ưu tiên chốt theo giá trị</div>
+      <% if (!m.activeQuotes.length) { %><div class="empty">Không có báo giá đang mở.</div><% } else { %>
+      <div class="tbl-wrap" style="max-height:330px"><table class="t">
+        <thead><tr><th>Mã BG</th><th>Khách hàng</th><th>Mảng</th><th>Nhân viên</th><th class="n">Ngày tạo</th><th class="n">Số ngày</th><th class="n">Giá trị</th></tr></thead>
+        <tbody>
+        <% m.activeQuotes.slice(0, 25).forEach(q => { %>
+          <tr><td><%= q.maDH %></td><td><%= q.khTen %></td><td><%= q.mang === 'nhom' ? 'Nhôm kính' : 'Nhựa PVC' %></td><td><%= q.nvTen %></td><td class="n"><%= fmt.date(q.ngayTao) %></td>
+            <td class="n"><%- q.age > 30 ? '<span class="tag warn">' + q.age + '</span>' : q.age %></td><td class="n"><%= money(q.giaTriHeThong) %></td></tr>
+        <% }) %>
+        </tbody>
+      </table></div>
+      <% } %>
+      <% if (m.pendingApproval.length) { %>
+        <div class="tile-label mt-3">Đơn đã chốt chờ phê duyệt (<%= m.pendingApproval.length %>)</div>
+        <div class="tbl-wrap" style="max-height:200px"><table class="t">
+          <thead><tr><th>Mã đơn</th><th>Khách hàng</th><th>Nhân viên</th><th class="n">Ngày tạo</th><th class="n">Số ngày chờ</th><th class="n">Giá trị</th></tr></thead>
+          <tbody><% m.pendingApproval.slice(0, 15).forEach(o => { %>
+            <tr><td><%= o.maDH %></td><td><%= o.khTen %></td><td><%= o.nvTen %></td><td class="n"><%= fmt.date(o.ngayTao) %></td><td class="n"><%- (o.age || 0) > 3 ? '<span class="tag warn">' + o.age + '</span>' : (o.age ?? '–') %></td><td class="n"><%= money(o.giaTriThucKy || o.giaTriHeThong) %></td></tr>
+          <% }) %></tbody>
+        </table></div>
+      <% } %>
+    </div></div>
+  </div>
+</section>
+
+<!-- ===================== SẢN PHẨM ===================== -->
+<section id="san-pham">
+  <div class="sec-title"><h2>Cơ cấu dòng sản phẩm</h2><span class="role">TGĐ</span><span class="role">TP Kinh doanh</span>
+    <span class="hint">Giá trị dòng hàng của các đơn đã ghi nhận doanh số – dùng để xem tỷ trọng</span></div>
+  <div class="row g-3">
+    <div class="col-xl-6"><div class="card-x">
+      <div class="tile-label">Tỷ trọng theo dòng sản phẩm</div>
+      <% if (!m.products.some(p => p.value > 0)) { %><div class="empty">Chưa có dữ liệu.</div><% } else { %>
+      <div class="chart-box" style="height:<%= Math.max(160, Math.min(12, m.products.filter(p => p.value > 0).length) * 34 + 30) %>px"><canvas id="chProduct" aria-label="Biểu đồ tỷ trọng dòng sản phẩm"></canvas></div>
+      <% } %>
+    </div></div>
+    <div class="col-xl-6"><div class="card-x">
+      <div class="tbl-wrap"><table class="t">
+        <thead><tr><th>Dòng sản phẩm</th><th class="n">Kỳ này</th><th class="n">Tỷ trọng</th><th class="n">Cùng kỳ</th><th class="n">Tăng trưởng</th></tr></thead>
+        <tbody>
+        <% m.products.forEach(p => { %><tr><td><%= p.name %></td><td class="n"><%= money(p.value) %></td><td class="n"><%= pctv(p.share, 1) %></td><td class="n"><%= money(p.cungKy) %></td><td class="n"><%- delta(p.delta, true, '') %></td></tr><% }) %>
+        <tr class="total"><td>Tổng</td><td class="n"><%= money(m.productTotal) %></td><td class="n">100%</td><td></td><td></td></tr>
+        </tbody>
+      </table></div>
+    </div></div>
+  </div>
+</section>
+
+<!-- ===================== HỦY ĐƠN ===================== -->
+<section id="huy-don">
+  <div class="sec-title"><h2>Hủy đơn</h2><span class="role">TGĐ</span><span class="role">TP Kinh doanh</span>
+    <span class="hint"><%= O.cancelCount %> đơn · <%= fmt.short(O.cancelValue) %> · <%= pctv(O.cancelRate, 1) %> giá trị (kỳ trước <%= pctv(O.cancelRatePrev, 1) %>)</span></div>
+  <div class="row g-3">
+    <div class="col-xl-4"><div class="card-x">
+      <div class="tile-label">Theo lý do</div>
+      <% if (!m.cancelReasons.length) { %><div class="empty">Không có đơn hủy trong kỳ.</div><% } else { %>
+      <table class="t"><thead><tr><th>Lý do</th><th class="n">Số đơn</th><th class="n">Giá trị</th></tr></thead><tbody>
+        <% m.cancelReasons.forEach(r => { %><tr><td><%= r.reason %></td><td class="n"><%= r.count %></td><td class="n"><%= money(r.value) %></td></tr><% }) %>
+      </tbody></table>
+      <% } %>
+    </div></div>
+    <div class="col-xl-8"><div class="card-x">
+      <div class="tile-label">Danh sách đơn hủy</div>
+      <% if (!m.cancelled.length) { %><div class="empty">Không có đơn hủy trong kỳ.</div><% } else { %>
+      <div class="tbl-wrap" style="max-height:330px"><table class="t">
+        <thead><tr><th>Mã đơn</th><th class="n">Ngày</th><th>Khách hàng</th><th>Nhân viên</th><th class="n">Giá trị</th><th>Lý do</th></tr></thead>
+        <tbody><% m.cancelled.forEach(o => { %>
+          <tr><td><%= o.maDH %></td><td class="n"><%= fmt.date(o.ngayHuy) %></td><td><%= o.khTen %></td><td><%= o.nvTen %></td><td class="n"><%= money(o.giaTriHuy) %></td><td><%= o.lyDoHuy || '(chưa ghi)' %></td></tr>
+        <% }) %></tbody>
+      </table></div>
+      <% } %>
+    </div></div>
+  </div>
+</section>
+
+<!-- ===================== CÔNG NỢ ===================== -->
+<section id="cong-no">
+  <div class="sec-title"><h2>Công nợ phải thu</h2><span class="role">Kế toán</span><span class="role">TGĐ</span><span class="role">NVKD</span><span class="hint">Tại ngày <%= fmt.date(m.today) %></span></div>
+  <% if (!m.hasDebtData) { %>
+    <div class="card-x"><div class="empty"><i class="bi bi-info-circle"></i> Chưa có dữ liệu công nợ: cột <code>Cong_no</code> và <code>Thoi_han_hoan_thanh_cong_no</code> trên bảng Don_hang đang trống. Khi kế toán cập nhật, mục này tự hiển thị tuổi nợ và danh sách quá hạn.</div></div>
+  <% } else { %>
+  <div class="row g-3">
+    <div class="col-xl-4"><div class="card-x">
+      <div class="tile-label">Tuổi nợ</div>
+      <table class="t"><thead><tr><th>Nhóm</th><th class="n">Số đơn</th><th class="n">Công nợ</th></tr></thead><tbody>
+        <% m.debtBuckets.forEach(b => { %><tr><td><%= b.label %></td><td class="n"><%= b.count %></td><td class="n"><%= money(b.value) %></td></tr><% }) %>
+        <tr class="total"><td>Tổng</td><td class="n"><%= m.debts.length %></td><td class="n"><%= money(O.debtTotal) %></td></tr>
+      </tbody></table>
+    </div></div>
+    <div class="col-xl-8"><div class="card-x">
+      <div class="tile-label">Đơn quá hạn – ưu tiên thu hồi</div>
+      <% if (!m.debtOverdue.length) { %><div class="empty">Không có công nợ quá hạn.</div><% } else { %>
+      <div class="tbl-wrap" style="max-height:330px"><table class="t">
+        <thead><tr><th>Mã đơn</th><th>Khách hàng</th><th>Nhân viên</th><th class="n">Công nợ</th><th class="n">Hạn</th><th class="n">Quá hạn</th><th>Giải trình</th></tr></thead>
+        <tbody><% m.debtOverdue.forEach(o => { %>
+          <tr><td><%= o.maDH %></td><td><%= o.khTen %></td><td><%= o.nvTen %></td><td class="n"><%= money(o.congNo) %></td><td class="n"><%= fmt.date(o.hanCongNo) %></td>
+            <td class="n"><span class="tag <%= o.overdue > 60 ? 'bad' : 'warn' %>"><%= o.overdue %> ngày</span></td><td><%= o.giaiTrinhCongNo %></td></tr>
+        <% }) %></tbody>
+      </table></div>
+      <% } %>
+    </div></div>
+  </div>
+  <% } %>
+</section>
+
+<!-- ===================== CHI TIẾT ===================== -->
+<section id="chi-tiet">
+  <div class="sec-title"><h2>Chi tiết đơn hàng ghi nhận doanh số</h2><span class="role">Kế toán</span><span class="role">NVKD</span><span class="hint"><%= m.detail.length %> đơn · <%= fmt.money(O.revenue.value) %> đ</span></div>
+  <div class="card-x">
+    <% if (!m.detail.length) { %><div class="empty">Không có đơn trong kỳ.</div><% } else { %>
+    <div class="tbl-wrap"><table class="t">
+      <thead><tr><th>#</th><th class="n">Ngày duyệt</th><th>Mã đơn</th><th>Khách hàng</th><th>Loại khách</th><th>Tỉnh</th><th>Nhóm SP</th><th>Loại đơn</th><th>Nhân viên</th><th class="n">Giá trị thực ký</th></tr></thead>
+      <tbody><% m.detailPage.forEach((o, i) => { %>
+        <tr><td><%= (m.page - 1) * m.pageSize + i + 1 %></td><td class="n"><%= fmt.date(o.ngayDuyet) %></td><td><%= o.maDH %></td><td><%= o.khTen %></td><td><%= o.loaiKh %></td><td><%= o.tinh %></td><td><%= o.maNhomSP %></td><td><%= o.loaiDon %></td><td><%= o.nvTen %></td><td class="n"><%= money(o.giaTriThucKy) %></td></tr>
+      <% }) %></tbody>
+    </table></div>
+    <% if (m.totalPages > 1) { %>
+      <nav class="mt-2 no-print"><ul class="pagination pagination-sm flex-wrap mb-0">
+        <% for (let p = 1; p <= m.totalPages; p++) { %><li class="page-item <%= p === m.page ? 'active' : '' %>"><a class="page-link" href="?<%= qs({ trang: p }) %>#chi-tiet"><%= p %></a></li><% } %>
+      </ul></nav>
+    <% } %>
+    <% } %>
+    <% if (m.dataQuality.missingValue.length) { %>
+      <div class="insight warning mt-3 mb-0"><span class="lv"><i class="bi bi-exclamation-circle-fill"></i> Lưu ý</span>
+        <div class="ttl"><%= m.dataQuality.missingValue.length %> đơn đã duyệt chưa có giá trị thực ký – chưa tính vào doanh số</div>
+        <div class="muted" style="font-size:.85rem"><%= m.dataQuality.missingValue.slice(0, 12).map(o => o.maDH + ' (' + o.nvTen + ')').join(', ') %><%= m.dataQuality.missingValue.length > 12 ? ' …' : '' %> – danh sách đầy đủ trong file Excel, sheet "Thiếu dữ liệu".</div></div>
+    <% } %>
+  </div>
+</section>
+
+<!-- ===================== CÁCH TÍNH ===================== -->
+<section id="dinh-nghia">
+  <div class="sec-title"><h2>Cách tính số liệu</h2></div>
+  <div class="card-x"><ul class="defs mb-0" style="font-size:.85rem">
+    <li><strong>Doanh số</strong> = "Giá trị đơn hàng thực ký" của đơn có tình trạng <em>Đơn hàng</em>, không bị <em>Hủy đơn</em>, không <em>Không phê duyệt</em>; ghi nhận theo <strong>ngày phê duyệt</strong>.</li>
+    <li><strong>So sánh</strong>: khi kỳ đang chạy, kỳ trước và cùng kỳ năm trước được lấy <strong>cùng số ngày đầu kỳ</strong> để so sánh công bằng.</li>
+    <li><strong>Nhân viên</strong> = người tạo đơn, nhận diện theo <strong>mã nhân viên</strong>; kế hoạch lấy từ KPI_CHI_TIEU ("Doanh số bán hàng", đang áp dụng), phân bổ theo số ngày nếu kế hoạch đặt theo quý/năm.</li>
+    <li><strong>Mảng</strong>: Nhôm kính = nhóm SP NK, PKNK; còn lại là Nhựa PVC.</li>
+    <li><strong>Tỷ lệ chốt</strong> = số đơn hợp lệ / số báo giá + đơn được <strong>tạo</strong> trong kỳ. <strong>Báo giá treo</strong> = báo giá chưa chốt quá 60 ngày.</li>
+    <li><strong>Khách mới</strong> = khách có đơn ghi nhận doanh số đầu tiên trong kỳ. <strong>Khách ngủ đông</strong> = có mua trong 12 tháng nhưng không phát sinh đơn quá 90 ngày.</li>
+    <li><strong>Hủy đơn</strong>: ghi nhận theo thời gian tiếp nhận đơn (nếu trống thì ngày duyệt/ngày tạo); tỷ lệ hủy = giá trị hủy / (doanh số + giá trị hủy).</li>
+    <li><strong>Công nợ</strong>: đơn có "Công nợ" &gt; 0 và chưa có "Ngày hoàn thành công nợ"; quá hạn tính theo "Thời hạn hoàn thành công nợ".</li>
+    <li>Dữ liệu được lưu tạm 2 phút để trang tải nhanh; bấm <em>Làm mới dữ liệu</em> để đọc lại ngay.</li>
+  </ul></div>
+</section>
+
+</div>
+
+<script id="chart-data" type="application/json"><%- chartJson %></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+(function () {
+  // Bộ lọc: chỉ hiện ô tháng/quý phù hợp
+  var ky = document.getElementById('ky');
+  function syncKy() {
+    document.getElementById('selThang').hidden = ky.value !== 'thang';
+    document.getElementById('selQuy').hidden = ky.value !== 'quy';
+  }
+  ky.addEventListener('change', syncKy);
+
+  if (!window.Chart) return;
+  var D = JSON.parse(document.getElementById('chart-data').textContent);
+  var css = getComputedStyle(document.documentElement);
+  var C = {
+    s1: css.getPropertyValue('--s1').trim(), s2: css.getPropertyValue('--s2').trim(),
+    muted: css.getPropertyValue('--muted-series').trim(), ink2: css.getPropertyValue('--ink-2').trim(),
+    grid: css.getPropertyValue('--grid').trim(), axis: css.getPropertyValue('--axis').trim(), surface: '#ffffff'
+  };
+  function short(v) {
+    if (v === null || v === undefined) return '–';
+    var a = Math.abs(v);
+    if (a >= 1e9) return (v / 1e9).toLocaleString('vi-VN', { maximumFractionDigits: 2 }) + ' tỷ';
+    if (a >= 1e6) return (v / 1e6).toLocaleString('vi-VN', { maximumFractionDigits: 1 }) + ' tr';
+    return Math.round(v).toLocaleString('vi-VN');
+  }
+  function full(v) { return v === null || v === undefined ? '–' : Math.round(v).toLocaleString('vi-VN') + ' đ'; }
+
+  Chart.defaults.font.family = 'system-ui, -apple-system, "Segoe UI", sans-serif';
+  Chart.defaults.font.size = 12;
+  Chart.defaults.color = C.ink2;
+  Chart.defaults.plugins.legend.display = false; // chú thích vẽ bằng HTML phía trên mỗi biểu đồ
+  Chart.defaults.plugins.tooltip.backgroundColor = '#191919';
+  Chart.defaults.plugins.tooltip.padding = 10;
+  Chart.defaults.plugins.tooltip.boxWidth = 14;
+  Chart.defaults.plugins.tooltip.boxHeight = 2;
+
+  var yAxis = { beginAtZero: true, grid: { color: C.grid, drawTicks: false }, border: { display: false }, ticks: { callback: function (v) { return short(v); }, padding: 6 } };
+  var xAxis = { grid: { display: false }, border: { color: C.axis } };
+  var tipMoney = { callbacks: { label: function (ctx) { return ' ' + ctx.dataset.label + ': ' + full(ctx.parsed.y !== undefined && ctx.chart.options.indexAxis !== 'y' ? ctx.parsed.y : ctx.parsed.x); } } };
+  var labels = D.months.map(function (m) { return m.label; });
+  var bar = { maxBarThickness: 24, borderRadius: { topLeft: 4, topRight: 4 }, borderSkipped: 'bottom' };
+
+  // 1. Doanh số theo tháng: năm nay (nhấn) vs năm trước (nền) + kế hoạch
+  var ds1 = [
+    Object.assign({ type: 'bar', label: String(D.year), data: D.months.map(function (m) { return m.value; }), backgroundColor: C.s1, order: 2 }, bar),
+    Object.assign({ type: 'bar', label: String(D.year - 1), data: D.months.map(function (m) { return m.lastYear; }), backgroundColor: C.muted, order: 3 }, bar)
+  ];
+  if (D.kpi) ds1.push({ type: 'line', label: 'Kế hoạch', data: D.months.map(function (m) { return m.kpi || null; }), borderColor: C.ink2, borderWidth: 2, pointRadius: 0, pointHoverRadius: 4, stepped: 'middle', order: 1 });
+  new Chart(document.getElementById('chMonthly'), {
+    data: { labels: labels, datasets: ds1 },
+    options: { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, scales: { x: xAxis, y: yAxis }, plugins: { tooltip: tipMoney }, datasets: { bar: { categoryPercentage: 0.7, barPercentage: 0.9 } } }
+  });
+
+  // 2. Lũy kế
+  var ds2 = [
+    { label: String(D.year), data: D.months.map(function (m) { return m.cum; }), borderColor: C.s1, backgroundColor: C.s1, borderWidth: 2, pointRadius: 0, pointHoverRadius: 5, pointHoverBorderColor: C.surface, pointHoverBorderWidth: 2, tension: 0.2 },
+    { label: String(D.year - 1), data: D.months.map(function (m) { return m.cumLastYear; }), borderColor: C.muted, backgroundColor: C.muted, borderWidth: 2, pointRadius: 0, pointHoverRadius: 5, tension: 0.2 }
+  ];
+  if (D.kpi) ds2.push({ label: 'Kế hoạch lũy kế', data: D.months.map(function (m) { return m.cumKpi || null; }), borderColor: C.ink2, backgroundColor: C.ink2, borderWidth: 2, borderDash: [5, 4], pointRadius: 0, pointHoverRadius: 4 });
+  new Chart(document.getElementById('chCum'), {
+    type: 'line', data: { labels: labels, datasets: ds2 },
+    options: { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, scales: { x: xAxis, y: yAxis }, plugins: { tooltip: tipMoney } }
+  });
+
+  // 3. Cơ cấu mảng theo tháng (cột chồng, khe 2px giữa hai phần)
+  new Chart(document.getElementById('chMang'), {
+    type: 'bar',
+    data: { labels: labels, datasets: [
+      { label: 'Nhựa PVC', data: D.months.map(function (m) { return m.nhua; }), backgroundColor: C.s1, borderColor: C.surface, borderWidth: { top: 2 }, borderSkipped: 'bottom', maxBarThickness: 24 },
+      { label: 'Nhôm kính', data: D.months.map(function (m) { return m.nhom; }), backgroundColor: C.s2, borderRadius: { topLeft: 4, topRight: 4 }, borderSkipped: 'bottom', maxBarThickness: 24 }
+    ] },
+    options: { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, scales: { x: Object.assign({ stacked: true }, xAxis), y: Object.assign({ stacked: true }, yAxis) }, plugins: { tooltip: tipMoney } }
+  });
+
+  // 4. Dòng sản phẩm: thanh ngang xếp hạng, một màu, nhãn % ở đầu thanh
+  var pc = document.getElementById('chProduct');
+  if (pc && D.products.length) {
+    var endLabels = {
+      id: 'endLabels',
+      afterDatasetsDraw: function (chart) {
+        var ctx = chart.ctx, meta = chart.getDatasetMeta(0);
+        ctx.save(); ctx.fillStyle = '#191919'; ctx.font = '12px system-ui, sans-serif'; ctx.textBaseline = 'middle';
+        meta.data.forEach(function (el, i) {
+          var p = D.products[i]; var txt = (p.share * 100).toLocaleString('vi-VN', { maximumFractionDigits: 1 }) + '%';
+          ctx.fillText(txt, el.x + 6, el.y);
         });
-    </script>
+        ctx.restore();
+      }
+    };
+    new Chart(pc, {
+      type: 'bar',
+      data: { labels: D.products.map(function (p) { return p.name; }), datasets: [{ label: 'Giá trị', data: D.products.map(function (p) { return p.value; }), backgroundColor: C.s1, maxBarThickness: 20, borderRadius: { topRight: 4, bottomRight: 4 }, borderSkipped: 'left' }] },
+      options: {
+        indexAxis: 'y', maintainAspectRatio: false, layout: { padding: { right: 48 } },
+        interaction: { mode: 'nearest', axis: 'y', intersect: false },
+        scales: { x: Object.assign({}, yAxis, { grid: { color: C.grid, drawTicks: false } }), y: { grid: { display: false }, border: { color: C.axis } } },
+        plugins: { tooltip: { callbacks: { label: function (ctx) { var p = D.products[ctx.dataIndex]; return ' ' + full(p.value) + ' · ' + (p.share * 100).toLocaleString('vi-VN', { maximumFractionDigits: 1 }) + '%'; } } } }
+      },
+      plugins: [endLabels]
+    });
+  }
+})();
+</script>
 </body>
 </html>
