@@ -6,6 +6,41 @@ function sleep(ms) {
   return new Promise(resolve => setTimeout(resolve, ms));
 }
 
+// --- Hàng đợi cho phần dùng Data_bom (ghi F:N → đọc lại → xoá) ---
+// Data_bom là "máy tính" dùng chung: nếu 2 lần in YCVT cùng lúc ghi vào các dòng của
+// cùng một mã sản phẩm thì lần này có thể đọc nhầm số của lần kia, hoặc bị lần kia xoá
+// trước khi kịp đọc. Hàng đợi này cho mỗi lúc chỉ một YCVT chạy phần đó (trong process này).
+// Chờ quá DATA_BOM_LOCK_TIMEOUT_MS (vd. lần trước bị treo) thì chạy luôn, như trước khi có hàng đợi.
+const DATA_BOM_LOCK_TIMEOUT_MS = 3 * 60 * 1000;
+let dataBomTail = Promise.resolve();
+let dataBomQueued = 0;
+
+async function withDataBomLock(label, fn) {
+  const prev = dataBomTail;
+  let release;
+  dataBomTail = new Promise(resolve => { release = resolve; });
+  const ahead = dataBomQueued++;
+  try {
+    if (ahead > 0) {
+      const tWait = Date.now();
+      const timeoutMs = Number(process.env.YCVT_LOCK_TIMEOUT_MS) || DATA_BOM_LOCK_TIMEOUT_MS;
+      console.log(`⏳ YCVT ${label}: chờ lượt dùng Data_bom (${ahead} lần in đang chạy/chờ trước)...`);
+      let timer;
+      const timedOut = await Promise.race([
+        prev.then(() => false),
+        new Promise(resolve => { timer = setTimeout(() => resolve(true), timeoutMs); })
+      ]);
+      clearTimeout(timer);
+      if (timedOut) console.warn(`⚠️ YCVT ${label}: chờ Data_bom quá ${timeoutMs}ms, chạy luôn không chờ nữa.`);
+      console.log(`⏱️ YCVT ${label}: chờ lượt ${Date.now() - tWait}ms`);
+    }
+    return await fn();
+  } finally {
+    dataBomQueued--;
+    release();
+  }
+}
+
 /**
  * prepareYcvtData
  * - auth: OAuth2 client
@@ -90,13 +125,19 @@ async function prepareYcvtData(auth, spreadsheetId, spreadsheetHcId, maDonHang =
     }));
   }
 
+  const tStart = Date.now();
   try {
     // 1) Lấy dữ liệu ban đầu
+    // File_BOM_ct chỉ cần khi KHÔNG truyền mã đơn (lấy mã ở dòng cuối cột B và số dòng để ghi link).
+    // Có mã đơn thì trước đây nó chỉ dùng cho dòng log, nên giờ không đọc nữa.
+    const needFileBom = !maDonHang;
     const [data1Res, data2Res, data3Res, data5Res] = await Promise.all([
       sheets.spreadsheets.values.get({ spreadsheetId, range: 'Don_hang_PVC_ct!A1000:AE' }),
       sheets.spreadsheets.values.get({ spreadsheetId, range: 'Don_hang!A1000:CF' }),
       sheets.spreadsheets.values.get({ spreadsheetId: spreadsheetHcId, range: 'Data_bom!A1:N' }),
-      sheets.spreadsheets.values.get({ spreadsheetId, range: 'File_BOM_ct!A1:D' })
+      needFileBom
+        ? sheets.spreadsheets.values.get({ spreadsheetId, range: 'File_BOM_ct!A1:D' })
+        : Promise.resolve({ data: { values: [] } })
     ]);
 
     const data1 = data1Res.data.values || [];
@@ -104,10 +145,13 @@ async function prepareYcvtData(auth, spreadsheetId, spreadsheetHcId, maDonHang =
     const data3 = data3Res.data.values || [];
     const data5 = data5Res.data.values || [];
 
-    console.log(`✔️ Lấy dữ liệu xong: Don_hang_PVC_ct=${data1.length}, Don_hang=${data2.length}, Data_bom=${data3.length}, File_BOM_ct=${data5.length}`);
+    console.log(`✔️ Lấy dữ liệu xong: Don_hang_PVC_ct=${data1.length}, Don_hang=${data2.length}, Data_bom=${data3.length}, File_BOM_ct=${needFileBom ? data5.length : 'không đọc (đã có mã đơn)'}`);
+    console.log(`⏱️ YCVT đọc dữ liệu ban đầu: ${Date.now() - tStart}ms`);
 
     // --- 2) Xác định d4Value ---
     let d4Value = maDonHang || '';
+    // Có mã đơn truyền vào thì lastRowWithData = 0: route /ycvt/:maDonHang-:soLan tự tìm dòng
+    // File_BOM_ct bằng polling, không dùng số này (view ycvt.ejs cũng không dùng).
     let lastRowWithData = 0;
 
     if (!maDonHang) {
@@ -115,13 +159,11 @@ async function prepareYcvtData(auth, spreadsheetId, spreadsheetHcId, maDonHang =
         const v = (data5[i] && data5[i][1]) ? String(data5[i][1]).trim() : '';
         if (v !== '') { d4Value = v; lastRowWithData = i + 1; break; }
       }
-    } else {
-      // Nếu có maDonHang truyền vào, tìm dòng tương ứng (để log)
-      const idx = data5.findIndex(r => r[1] === maDonHang);
-      lastRowWithData = idx !== -1 ? idx + 1 : 0;
     }
     if (!d4Value) throw new Error('Không tìm thấy mã đơn hàng trong File_BOM_ct cột B');
-    console.log(`✔️ Mã đơn hàng: ${d4Value} (dòng ${lastRowWithData})`);
+    console.log(maDonHang
+      ? `✔️ Mã đơn hàng: ${d4Value} (truyền vào)`
+      : `✔️ Mã đơn hàng: ${d4Value} (dòng ${lastRowWithData})`);
 
     // 3) Tìm hValues từ Don_hang_PVC_ct
     const hValues = data1.slice(1)
@@ -134,68 +176,83 @@ async function prepareYcvtData(auth, spreadsheetId, spreadsheetHcId, maDonHang =
     // 4) Xử lý tuần tự từng hValue
     const columnsToCopyBase = [17, 18, 19, 20, 21, 22, 23, 24, 29]; // 9 cột
     let tableData = [];
+    const tLoop = Date.now();
+    let pastedCount = 0;
 
-    for (const hObj of hValues) {
-      const hValue = hObj.hValue;
-      if (!hValue) continue;
+    // Cả vòng ghi → đọc lại → xoá Data_bom chạy trong hàng đợi (xem withDataBomLock ở đầu file)
+    await withDataBomLock(d4Value, async () => {
+      for (const hObj of hValues) {
+        const hValue = hObj.hValue;
+        if (!hValue) continue;
 
-      // tìm tất cả row trong Data_bom có C == hValue
-      const matchesC = [];
-      for (let i = 0; i < data3.length; i++) {
-        const row = data3[i] || [];
-        if (String(row[2] || '').trim() === String(hValue).trim()) matchesC.push(i);
-      }
-      if (matchesC.length === 0) continue;
+        // tìm tất cả row trong Data_bom có C == hValue
+        const matchesC = [];
+        for (let i = 0; i < data3.length; i++) {
+          const row = data3[i] || [];
+          if (String(row[2] || '').trim() === String(hValue).trim()) matchesC.push(i);
+        }
+        if (matchesC.length === 0) continue;
 
-      // build dữ liệu để paste
-      const targetValues = columnsToCopyBase.map(colIndex =>
-        hObj.rowData[colIndex - 1] !== undefined ? hObj.rowData[colIndex - 1] : ''
-      );
+        // build dữ liệu để paste
+        const targetValues = columnsToCopyBase.map(colIndex =>
+          hObj.rowData[colIndex - 1] !== undefined ? hObj.rowData[colIndex - 1] : ''
+        );
 
-      const pasteValueRanges = [];
-      const pastedRanges = [];
-      for (const idx of matchesC) {
-        const rowNum = idx + 1;
-        const range = `Data_bom!F${rowNum}:N${rowNum}`;
-        pasteValueRanges.push({ range, values: [targetValues] });
-        pastedRanges.push(range);
-      }
+        const pasteValueRanges = [];
+        const pastedRanges = [];
+        for (const idx of matchesC) {
+          const rowNum = idx + 1;
+          const range = `Data_bom!F${rowNum}:N${rowNum}`;
+          pasteValueRanges.push({ range, values: [targetValues] });
+          pastedRanges.push(range);
+        }
 
-      // 5) paste riêng cho hValue này
-      if (pasteValueRanges.length > 0) {
-        console.log(`📥 Paste ${hValue}: ${pasteValueRanges.length} ranges...`);
-        await batchPaste(pasteValueRanges);
-        await sleep(600);
-
-        // 6) đọc lại Data_bom
-        let updatedData3 = null;
-        for (let attempts = 0; attempts < 5; attempts++) {
-          const res = await sheets.spreadsheets.values.get({
-            spreadsheetId: spreadsheetHcId,
-            range: 'Data_bom!A1:N'
-          });
-          updatedData3 = res.data.values || [];
-          const someBpopulated = updatedData3.some(r => r && r[1] && String(r[1]).trim() !== '');
-          if (someBpopulated) break;
+        // 5) paste riêng cho hValue này
+        if (pasteValueRanges.length > 0) {
+          pastedCount++;
+          const tPaste = Date.now();
+          console.log(`📥 Paste ${hValue}: ${pasteValueRanges.length} ranges...`);
+          await batchPaste(pasteValueRanges);
+          const msPaste = Date.now() - tPaste;
           await sleep(600);
-        }
 
-        // 7) thu thập dữ liệu theo A == hValue
-        for (const row of updatedData3) {
-          if (String(row?.[0] || '').trim() === String(hValue).trim()) {
-            const sliceBN = row.slice(1, 14);
-            while (sliceBN.length < 13) sliceBN.push('');
-            tableData.push({ stt: hObj.stt, row: sliceBN });
+          // 6) đọc lại Data_bom
+          const tReread = Date.now();
+          let rereadCount = 0;
+          let updatedData3 = null;
+          for (let attempts = 0; attempts < 5; attempts++) {
+            rereadCount++;
+            const res = await sheets.spreadsheets.values.get({
+              spreadsheetId: spreadsheetHcId,
+              range: 'Data_bom!A1:N'
+            });
+            updatedData3 = res.data.values || [];
+            const someBpopulated = updatedData3.some(r => r && r[1] && String(r[1]).trim() !== '');
+            if (someBpopulated) break;
+            await sleep(600);
           }
-        }
+          const msReread = Date.now() - tReread;
 
-        // 8) clear lại
-        if (pastedRanges.length > 0) {
-          console.log(`🧹 Clear ${hValue}: ${pastedRanges.length} ranges...`);
-          await batchClear(pastedRanges);
+          // 7) thu thập dữ liệu theo A == hValue
+          for (const row of updatedData3) {
+            if (String(row?.[0] || '').trim() === String(hValue).trim()) {
+              const sliceBN = row.slice(1, 14);
+              while (sliceBN.length < 13) sliceBN.push('');
+              tableData.push({ stt: hObj.stt, row: sliceBN });
+            }
+          }
+
+          // 8) clear lại
+          const tClear = Date.now();
+          if (pastedRanges.length > 0) {
+            console.log(`🧹 Clear ${hValue}: ${pastedRanges.length} ranges...`);
+            await batchClear(pastedRanges);
+          }
+          console.log(`⏱️ YCVT ${hValue}: ghi ${msPaste}ms, chờ 600ms, đọc lại Data_bom ${msReread}ms (${rereadCount} lần), xoá ${Date.now() - tClear}ms`);
         }
       }
-    }
+    });
+    console.log(`⏱️ YCVT phần Data_bom (${pastedCount} mã sản phẩm, gồm cả chờ lượt): ${Date.now() - tLoop}ms`);
 
     // 6) Summary
     const uniqueB = [...new Set(tableData.map(item => item.row[1]).filter(v => v && v !== 'Mã SP' && v !== 'Mã vật tư sản xuất'))];
@@ -253,6 +310,7 @@ async function prepareYcvtData(auth, spreadsheetId, spreadsheetHcId, maDonHang =
     const hasDataJ = tableData.some(item => item.row[8] && item.row[8].toString().trim() !== '');
     const hasDataM = tableData.some(item => item.row[11] && item.row[11].toString().trim() !== '');
 
+    console.log(`⏱️ YCVT tổng (mã ${d4Value}): ${Date.now() - tStart}ms`);
     return {
       d4Value,
       l4Value,
